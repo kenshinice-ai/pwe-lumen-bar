@@ -92,6 +92,15 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp "$BIN/PWELumenBar" "$APP/Contents/MacOS/PWELumenBar"
 cp "$BIN/pwelumenctl" "$APP/Contents/Resources/pwelumenctl"
+
+# Drop the debug map, keep the symbol table. A release build is compiled with -g, and the linker
+# leaves stabs naming each source folder on the build Mac, /Users/… included. `strings` cannot
+# see them (they sit in __LINKEDIT), so ship-check passed 1.2.1 carrying 51 + 31 (2026-11-27), and
+# the objects they point at are deleted with the scratch folder anyway. Function names stay, so
+# crash reports still read; --debug keeps the map for lldb. Before signing: strip breaks a signature.
+if [[ "$CONFIG" == release ]]; then
+  strip -S "$APP/Contents/MacOS/PWELumenBar" "$APP/Contents/Resources/pwelumenctl"
+fi
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Resources/MenuBarIcon.pdf "$APP/Contents/Resources/MenuBarIcon.pdf"
 
