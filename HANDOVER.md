@@ -235,7 +235,7 @@ Since 1.2.0 there is no Pro tier and no licence. Every feature is free; the sour
    - 仓库页的 Sponsor 按钮另有一个开关（Settings › Features › Sponsorships），2026-10-14 已打开。
      它不依赖 Sponsors 审核：只有 custom 链接时也显示，右栏「Sponsor this project」指向支持页（2026-10-14 实测）。
 
-10. **Sparkle 自动更新：代码已写好，没有发版**（Lee 2026-11-28 让各 app 现在开始做；发版仍要 Lee 在本会话说）。
+10. **Sparkle 自动更新：1.2.2 已发布（2026-11-28）**。之后每一版都要给 DMG 签 Sparkle 签名，把 edSignature、length、build 交给工具站会话。
     共用做法在 `07 TOOLS/AUTO-UPDATE.md`，规矩在 `07 TOOLS/HANDOFF.md` §0 第 12 条。本仓库改了这些：
     - `LumenBarUI/Updater.swift`：Sparkle 的 `SPUUpdater`，定时检查不抢焦点，找到的版本显示在 ⋯ 菜单和设置里。
       只有编译条件 `LUMEN_SPARKLE` 在时才链接 Sparkle；`swift test` 和截图工具编出的是一个永远不检查的空壳。
@@ -253,8 +253,10 @@ Since 1.2.0 there is no Pro tier and no licence. Every feature is free; the sour
       装好的那份：`spctl` 为 `Notarized Developer ID`，`stapler validate` 通过，主程序和候选包逐字节相同。
     - 改动过的清单（签名不再匹配）：报 `SUSparkleErrorDomain 1000`，没有下载，版本仍是 1.2.1。
     - 测试改过的 `com.pwegroup.pwelumenbar` 里的 `SU*` 键已全部删掉；本机装的 1.2.1 已重新打开。
-    发版前还剩：工具站会话做好 `updates/lumenbar.xml` 和 `deploy.sh` 的核对（它说用本仓库的构建对着测）；产品页「你的数据」一节由它改；
-    Lee 说发版后，按 pwe-release 发 1.2.2（`version.sh` 改 1.2.2，重打包，把签名、长度、`CFBundleVersion` 交给工具站）。
+    发布（2026-11-28）：tag `v1.2.2` → 1ff8fb5，GitHub release 带 DMG 和 SHA256SUMS，工具站部署 59a10972。
+    DMG sha256 `42cee6c5…5983`，2505268 字节；GitHub、线上两份逐字节相同。
+    线上实测：一个 1.2.1 构建读线上清单，0.15 秒找到 1.2.2，下载后退出，约 2 秒装好；装好的那份公证有效，主程序与线上 DMG 相同。
+    已装 1.2.1 及更早版本的人，要手动下载一次 1.2.2；从 1.2.2 起才自动更新。
 ---
 
 ## 八、诊断 / Diagnostics
