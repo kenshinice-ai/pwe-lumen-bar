@@ -105,7 +105,7 @@ func usage() {
       remember on|off|show|clear    每块屏的设置记忆
       audio                         列出音频输出设备（并说明音量键归谁）
       compat                        系统兼容性自检（私有接口是否都在）
-      updatecheck                   更新检查自检（它到底发了什么出去）
+      updatecheck                   更新检查自检（它发了什么出去；要在 App 里那份上运行）
       sleep                         让所有显示器休眠
 
     <屏> 可以是显示器 ID、序号，或名字的一部分。
@@ -146,7 +146,7 @@ func usage() {
       remember on|off|show|clear    per-display settings memory
       audio                         list audio output devices (and who owns the volume keys)
       compat                        system compatibility self-check (are the private entry points there)
-      updatecheck                   update-check self-check (what it actually sends)
+      updatecheck                   update-check self-check (what it sends; run the copy inside the app)
       sleep                         put all displays to sleep
 
     <disp> can be a display ID, an index, or part of the name.
@@ -823,58 +823,37 @@ case "compat":
     }
 
 case "updatecheck":
-    // What the update check sends, and when it declines to run.
-    //
-    // This project has no test target, so the invariants that matter travel as a self-check the
-    // way `compat` does. The one worth gating is negative: **three fields, none of which
-    // identifies the machine.** That promise is printed in Settings and on the download page,
-    // and this app reads EDIDs and panel serials all day — so a fourth field added without
-    // thinking would be a broken promise rather than a bug.
+    // What an update check sends, read off the app this tool ships inside. From 1.2.2 the app
+    // updates with Sparkle, which this tool does not link; it prints the facts and checks the
+    // promise in Settings: checks off by default, a signed feed, one request with no system
+    // profile. Run from inside the .app (Contents/Resources); elsewhere it says so.
     var updateFailures = 0
     func expect(_ ok: Bool, _ what: String) {
         print("\(ok ? "✅" : "❌")  \(what)")
         if !ok { updateFailures += 1 }
     }
-    let payload = UpdateCheck.payload(version: "1.0.0")
-    expect(Set(payload.keys) == ["product", "version", "os"], "sends exactly product, version, os")
-    expect(payload["product"] == "lumenbar", "names this product")
-    for forbidden in ["machine", "serial", "edid", "displays", "order", "state", "user"] {
-        expect(payload[forbidden] == nil, "never sends \(forbidden)")
+    let infoURL = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Info.plist")
+    guard let info = NSDictionary(contentsOf: infoURL) as? [String: Any] else {
+        print(L10n.t("找不到 App 的 Info.plist（\(infoURL.path)）。请运行 App 里面那份 pwelumenctl。",
+                     "No app Info.plist at \(infoURL.path). Run the pwelumenctl inside the app."))
+        exit(1)
     }
-    expect(UpdateCheck.isNewer("1.10.0", than: "1.9.0"), "1.10 is newer than 1.9, not older")
-    expect(UpdateCheck.isNewer("1.1.0", than: "1.0.0"), "1.1 is newer than 1.0")
-    expect(!UpdateCheck.isNewer("1.0.0", than: "1.0.0"), "the same version is not an update")
-    expect(!UpdateCheck.isNewer("0.9.9", than: "1.0.0"), "an older answer is not an update")
-    expect(!UpdateCheck.isNewer("", than: "1.0.0"), "an empty answer is not an update")
-
-    let suite = "PWELumenBarSelfTest.\(UUID().uuidString)"
-    let scratch = UserDefaults(suiteName: suite)!
-    var attempts = 0
-    var clock = Date(timeIntervalSince1970: 1_800_000_000)
-    let group = DispatchGroup()
-    group.enter()
-    Task { @MainActor in
-        let updates = UpdateCheck(defaults: scratch, now: { clock },
-                                  fetch: { _ in attempts += 1; throw CancellationError() })
-        await updates.checkIfDue(enabled: false)
-        expect(attempts == 0, "off means no request")
-        await updates.checkIfDue(enabled: true)
-        expect(attempts == 1, "on means a request")
-        clock += 3600
-        await updates.checkIfDue(enabled: true)
-        expect(attempts == 2, "a failed check is retried rather than parked for a day")
-        group.leave()
-    }
-    while group.wait(timeout: .now()) == .timedOut {
-        RunLoop.main.run(until: Date().addingTimeInterval(0.01))
-    }
-    scratch.removePersistentDomain(forName: suite)
-    UserDefaults.standard.removeSuite(named: suite)
-
+    print(L10n.t("更新清单：\(info["SUFeedURL"] as? String ?? "—")", "Feed: \(info["SUFeedURL"] as? String ?? "—")"))
+    print(L10n.t("请求里带的：User-Agent「PWE Lumen Bar/\(info["CFBundleShortVersionString"] as? String ?? "?") Sparkle/…」，没有别的",
+                 "Sent: the User-Agent \"PWE Lumen Bar/\(info["CFBundleShortVersionString"] as? String ?? "?") Sparkle/…\", nothing else"))
+    expect(info["SUFeedURL"] as? String == UpdateFeed.url.absoluteString, "the feed is \(UpdateFeed.url.absoluteString)")
+    expect((info["SUPublicEDKey"] as? String)?.isEmpty == false, "a public EdDSA key is set")
+    expect(info["SURequireSignedFeed"] as? Bool == true, "the feed must be signed")
+    expect(info["SUVerifyUpdateBeforeExtraction"] as? Bool == true, "an archive is verified before it is opened")
+    expect(info["SUEnableSystemProfiling"] as? Bool == false, "no system profile is sent")
+    expect(info["SUEnableAutomaticChecks"] as? Bool == false, "checks are off until the reader turns them on")
+    expect(UpdateFeed.override(environment: ["PWE_UPDATE_FEED": "http://example.com/x.xml"]) == nil,
+           "a test feed over plain http is accepted only on this Mac")
     print("")
     if updateFailures == 0 {
-        print(L10n.t("全部通过 —— 更新检查只发它说好要发的三样东西。",
-                     "All clear — the update check sends only the three things it says it does."))
+        print(L10n.t("全部通过 —— 检查默认关闭，只取一份签过名的清单，不发系统信息。",
+                     "All clear — off by default, one signed feed, no system profile."))
     } else {
         print(L10n.t("\(updateFailures) 项不符。", "\(updateFailures) failed."))
         exit(1)

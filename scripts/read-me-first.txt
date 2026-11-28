@@ -52,8 +52,9 @@ WHAT IT WRITES
   Display settings, on your Mac only. Nothing is uploaded and there
   is no account. Forced HiDPI is the one feature that writes a file
   to /Library, which macOS asks for your password to allow — the app
-  never sees that password. Update checks are off until you turn
-  them on.
+  never sees that password. Automatic updates are off until you turn
+  them on in Settings; then a new version downloads by itself and
+  installs when you quit, and only if it carries PWE's signature.
 
   A log both the app and the command line write to is at
   ~/Library/Logs/PWE Lumen Bar/pwelumenbar.log
@@ -108,7 +109,8 @@ PWE Lumen Bar
 它会写什么
   只写这台 Mac 上的显示设置。不上传，没有账号。只有「强制 HiDPI」
   会往 /Library 写一个文件，由 macOS 自己弹窗要管理员密码 —— 应用不
-  接触这个密码。检查更新默认关闭，你打开了才会联网。
+  接触这个密码。自动更新默认关闭，在设置里打开后才会联网：有新版本
+  就自动下载，退出时安装，而且只装带 PWE 签名的版本。
 
   应用和命令行共用的日志在
   ~/Library/Logs/PWE Lumen Bar/pwelumenbar.log

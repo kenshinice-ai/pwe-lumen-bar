@@ -235,21 +235,26 @@ Since 1.2.0 there is no Pro tier and no licence. Every feature is free; the sour
    - 仓库页的 Sponsor 按钮另有一个开关（Settings › Features › Sponsorships），2026-10-14 已打开。
      它不依赖 Sponsors 审核：只有 custom 链接时也显示，右栏「Sponsor this project」指向支持页（2026-10-14 实测）。
 
-10. **下一次发版改用 Sparkle 自动更新**（Lee 2026-11-28 定；顺序 AI Bar → Monitor → Lumen Bar）。
-    做法和成功判据在 `07 TOOLS/AUTO-UPDATE.md`，规矩在 `07 TOOLS/HANDOFF.md` §0 第 12 条。
-    发版本身仍要 Lee 在本会话说。Lumen 特有的六点（2026-11-28 核对代码）：
-    - 开关现在存在共享设置域 `com.pwegroup.pwelumenbar.settings` 的 `updateChecks`（`UpdateCheck.swift:78`）。
-      Sparkle 的设置在 app 自己的域里。迁移：启动时读一次旧键，按 AUTO-UPDATE §2 第 4 步设好 Sparkle，再删旧键。
-    - `pwelumenctl updatecheck`（`main.swift:825`）自检的是旧请求体，用了 `UpdateCheck.payload` 和 `isNewer`。
-      改成印出 feed 地址和请求里带的 User-Agent，或者删掉这条命令。不改它，`UpdateCheck.swift` 就删不掉。
-    - 更新器放在 `LumenBarUI`，不放 `LumenBarCore`：`swift test` 只链接 Core，测试不用带 Sparkle。
-      `-F` 和 rpath 由 `scripts/build-app.sh` 传给 `swift build`，不写进 `Package.swift`（路径来自 `sparkle-deps.sh`）。
-    - 设置里那段「只发三样东西」的说明要重写：改用 Sparkle 后，请求只发往 feed，User-Agent 里带 app 名和版本号，不再带 macOS 版本。
-      产品页「你的数据」一节跟着改，由工具站会话上线。
-    - Lumen 没有 Homebrew cask，AUTO-UPDATE §2 第 8 步不适用。
-    - `ship-check` 里 Lumen 登记的是 2 个 Mach-O、只链接系统库。加 Sparkle 后要按 §2 第 6 步换成 profile。
-      `Tests/LumenBarCoreTests/UpdateCheckTests.swift` 随 `UpdateCheck.swift` 一起删，`check-shared-sources.py` 的 `COPIES` 删 Lumen 那一行。
-
+10. **Sparkle 自动更新：代码已写好，没有发版**（Lee 2026-11-28 让各 app 现在开始做；发版仍要 Lee 在本会话说）。
+    共用做法在 `07 TOOLS/AUTO-UPDATE.md`，规矩在 `07 TOOLS/HANDOFF.md` §0 第 12 条。本仓库改了这些：
+    - `LumenBarUI/Updater.swift`：Sparkle 的 `SPUUpdater`，定时检查不抢焦点，找到的版本显示在 ⋯ 菜单和设置里。
+      只有编译条件 `LUMEN_SPARKLE` 在时才链接 Sparkle；`swift test` 和截图工具编出的是一个永远不检查的空壳。
+    - `LumenBarCore/UpdateFeed.swift`：更新清单地址、测试用的 `PWE_UPDATE_FEED`（只认 https 或 127.0.0.1 的 http）、旧开关的一次性迁移。
+      旧开关开着的人：打开 Sparkle 的检查，但不自动下载，下次有新版时由 Sparkle 的窗口问。旧的三个键迁移后删掉。
+    - 删了 `UpdateCheck.swift` 和它的测试；`check-shared-sources.py` 的 `COPIES` 删了 Lumen 一行。
+    - `pwelumenctl updatecheck` 改成读 App 自己的 Info.plist，核对清单地址、公钥、签名要求、不发系统信息、默认关闭。要运行 App 里面那份。
+    - `scripts/build-app.sh`：用 `../sparkle-deps.sh` 取 Sparkle，只给 App 链接，嵌进 `Contents/Frameworks`（去掉头文件、模块和 XPC 服务），写 Info.plist 的八个键，由内向外签名；
+      App 没链接 Sparkle、或 `pwelumenctl` 链接了 Sparkle，都会让构建失败。
+    - `scripts/package.sh`：ship-check 用 `scripts/ship-check.profile`（5 个 Mach-O，允许 `127.0.0.1`）；公证后用 `sign_update --account pwe-tools` 给 DMG 签名，打印要交给工具站的三个值。
+    - 设置里的说明、`Read Me First`、两份指南都改成「自动下载并安装，默认关闭，请求里只有 App 名和版本号」。
+    端到端测试（2026-11-28，本机，测完已复原）：
+    - 1.2.2 候选包：`package.sh --notarize` 通过，App 和 DMG 都公证并钉好票据，ship-check 通过（5 个 Mach-O）。
+    - 本机起 127.0.0.1 的签名清单，开一份 1.2.1 构建：启动后约 1 秒找到 1.2.2 并下载，退出后约 4 秒装好。
+      装好的那份：`spctl` 为 `Notarized Developer ID`，`stapler validate` 通过，主程序和候选包逐字节相同。
+    - 改动过的清单（签名不再匹配）：报 `SUSparkleErrorDomain 1000`，没有下载，版本仍是 1.2.1。
+    - 测试改过的 `com.pwegroup.pwelumenbar` 里的 `SU*` 键已全部删掉；本机装的 1.2.1 已重新打开。
+    发版前还剩：工具站会话做好 `updates/lumenbar.xml` 和 `deploy.sh` 的核对（它说用本仓库的构建对着测）；产品页「你的数据」一节由它改；
+    Lee 说发版后，按 pwe-release 发 1.2.2（`version.sh` 改 1.2.2，重打包，把签名、长度、`CFBundleVersion` 交给工具站）。
 ---
 
 ## 八、诊断 / Diagnostics

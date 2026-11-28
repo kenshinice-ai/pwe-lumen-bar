@@ -221,7 +221,20 @@ if [[ "$NOTARIZE" == "1" ]]; then
   # What is inside the app, which Gatekeeper does not ask (../ship-check.sh, shared by the PWE apps;
   # the pwe-release skill's step 5). A failure stops here, before anything is tagged or uploaded.
   [[ -x ../ship-check.sh ]] || { echo "✗ ../ship-check.sh not found — it gates the release"; exit 1; }
-  ../ship-check.sh "$APP" --source Sources
+  ../ship-check.sh "$APP" --profile scripts/ship-check.profile --source Sources
+
+  # Sparkle's signature over the finished image (07 TOOLS/AUTO-UPDATE.md §2 step 7). The private
+  # key stays in the login keychain under the account pwe-tools; without --account, sign_update
+  # would use another key, and installed copies would refuse the update.
+  echo
+  echo "▸ Signing the image for Sparkle…"
+  SPARKLE_SIG="$("$(zsh ../sparkle-deps.sh)/bin/sign_update" --account pwe-tools "$DMG")" \
+    || { echo "✗ sign_update failed — the site cannot offer this image as an update"; exit 1; }
+  [[ "$SPARKLE_SIG" == *'sparkle:edSignature="'*'" length="'* ]] \
+    || { echo "✗ sign_update printed no signature: $SPARKLE_SIG"; exit 1; }
+  echo "    $SPARKLE_SIG"
+  echo "    CFBundleVersion $(defaults read "$APP/Contents/Info" CFBundleVersion)"
+  echo "    Give these three to the tools-site session for updates/lumenbar.xml (AUTO-UPDATE.md §3)."
 fi
 if [[ "$NOTARIZE" == "0" ]]; then
   echo

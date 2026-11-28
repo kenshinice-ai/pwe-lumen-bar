@@ -35,7 +35,20 @@ done
 # carry a signature is therefore built somewhere iCloud does not manage.
 WORK="${TMPDIR:-/tmp}/pwelumenbar-build"
 APP="$WORK/PWE Lumen Bar.app"
-VERSION="$(./scripts/version.sh)"
+# PWELUMEN_VERSION overrides the number for an update test only: an older build to update from
+# (07 TOOLS/AUTO-UPDATE.md §2 step 10). Releases always take scripts/version.sh.
+VERSION="${PWELUMEN_VERSION:-$(./scripts/version.sh)}"
+
+# Sparkle, pinned (version and SHA-256) and shared by the free PWE tools: 07 TOOLS/AUTO-UPDATE.md.
+# It is downloaded to ~/Library/Caches, outside iCloud, for the same FinderInfo reason as below.
+# The app links it; pwelumenctl does not (it never imports LumenBarUI, where the updater lives).
+SPARKLE_DIR="$(zsh ../sparkle-deps.sh)" || { echo "✗ could not get Sparkle (../sparkle-deps.sh)"; exit 1; }
+SPARKLE_FLAGS=(-Xswiftc -F -Xswiftc "$SPARKLE_DIR" -Xswiftc -DLUMEN_SPARKLE
+               -Xlinker -F -Xlinker "$SPARKLE_DIR"
+               -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+# The update key and feed: AUTO-UPDATE.md §1 and §2 step 3. The public half only.
+SPARKLE_KEY="eXfjaNb5CmUc4xm2dY1JbMf+QEUjmB05fTEjjdPgqdw="
+SPARKLE_FEED="https://pwestudio.site/updates/lumenbar.xml"
 
 # The bundle declares macOS 26 while the package compiles against a 14.0
 # deployment target. That is deliberate: the low floor is what stops any API
@@ -82,13 +95,22 @@ fi
 # first step. (2026-09-16, after it stopped PWE AI Bar building at all.)
 SCRATCH="${PWELUMEN_BUILD_ROOT:-${TMPDIR:-/tmp}/pwelumenbar-spm}"
 echo "==> swift build -c $CONFIG  (scratch: $SCRATCH)"
-swift build -c "$CONFIG" --scratch-path "$SCRATCH" --product PWELumenBar
-swift build -c "$CONFIG" --scratch-path "$SCRATCH" --product pwelumenctl
+# The same flags on every call: a different set rebuilds everything.
+swift build -c "$CONFIG" --scratch-path "$SCRATCH" "${SPARKLE_FLAGS[@]}" --product PWELumenBar
+swift build -c "$CONFIG" --scratch-path "$SCRATCH" "${SPARKLE_FLAGS[@]}" --product pwelumenctl
 
-BIN="$(swift build -c "$CONFIG" --scratch-path "$SCRATCH" --show-bin-path)"
+BIN="$(swift build -c "$CONFIG" --scratch-path "$SCRATCH" "${SPARKLE_FLAGS[@]}" --show-bin-path)"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
+
+# Sparkle's framework, as Xcode would embed it: nothing is built against the shipped copy, so no
+# headers or module maps; and no XPC services, which are for sandboxed apps (this one is not).
+ditto --norsrc --noextattr --noacl "$SPARKLE_DIR/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+FW="$APP/Contents/Frameworks/Sparkle.framework"
+for PART in Headers Modules PrivateHeaders XPCServices; do
+  rm -rf "$FW/$PART" "$FW/Versions/B/$PART"
+done
 
 cp "$BIN/PWELumenBar" "$APP/Contents/MacOS/PWELumenBar"
 cp "$BIN/pwelumenctl" "$APP/Contents/Resources/pwelumenctl"
@@ -133,6 +155,16 @@ cat > "$APP/Contents/Info.plist" <<PLIST
         </dict>
     </array>
     <key>NSHumanReadableCopyright</key><string>© 2026 PWE Group Pty Ltd</string>
+    <!-- Sparkle (07 TOOLS/AUTO-UPDATE.md §2 step 3). Checks stay off until the reader turns
+         them on in Settings; SUEnableAutomaticChecks=false also stops Sparkle asking itself. -->
+    <key>SUFeedURL</key><string>$SPARKLE_FEED</string>
+    <key>SUPublicEDKey</key><string>$SPARKLE_KEY</string>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SUEnableSystemProfiling</key><false/>
+    <key>SUScheduledCheckInterval</key><integer>86400</integer>
+    <key>SUEnableAutomaticChecks</key><false/>
+    <key>SUAutomaticallyUpdate</key><true/>
 </dict>
 </plist>
 PLIST
@@ -158,16 +190,28 @@ if [[ -n "$IDENTITY" ]]; then
 # the Mach-O inside it unsigned. Nothing local complains; notarisation rejects
 # the whole submission with three errors about that one file (no Developer ID,
 # no secure timestamp, no hardened runtime).
-  codesign --force --options runtime --timestamp --sign "$IDENTITY" \
-    "$APP/Contents/Resources/pwelumenctl" >/dev/null
-  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP" >/dev/null
+  # Sparkle's parts inside out, in Sparkle's documented order, then the tool, then the app.
+  for PART in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" \
+              "$APP/Contents/Resources/pwelumenctl" "$APP"; do
+    codesign --force --options runtime --timestamp --sign "$IDENTITY" "$PART" >/dev/null
+  done
 else
   echo "==> no Developer ID identity found; falling back to ad-hoc"
   echo "    (every rebuild will revoke the Accessibility grant — media keys will need re-approving)"
-  codesign --force --sign - --timestamp=none "$APP/Contents/Resources/pwelumenctl" >/dev/null 2>&1
-  codesign --force --sign - --timestamp=none "$APP" >/dev/null 2>&1
+  for PART in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" \
+              "$APP/Contents/Resources/pwelumenctl" "$APP"; do
+    codesign --force --sign - --timestamp=none "$PART" >/dev/null 2>&1
+  done
 fi
 codesign --verify --deep --strict "$APP"
+
+# The app must actually link the framework it carries: a build without LUMEN_SPARKLE compiles
+# the updater to a stub, which would ship an app that silently never updates.
+otool -L "$APP/Contents/MacOS/PWELumenBar" | grep -q "@rpath/Sparkle.framework/Versions/B/Sparkle" \
+  || { echo "✗ PWELumenBar does not link Sparkle"; exit 1; }
+if otool -L "$APP/Contents/Resources/pwelumenctl" | grep -q Sparkle; then
+  echo "✗ pwelumenctl links Sparkle; it must not (its rpath cannot reach Contents/Frameworks)"; exit 1
+fi
 
 echo "==> built $APP  ($VERSION)"
 codesign -dv "$APP" 2>&1 | grep -E "Identifier|Authority=Developer" | head -2 || true

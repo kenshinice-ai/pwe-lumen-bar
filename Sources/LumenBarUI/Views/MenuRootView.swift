@@ -7,6 +7,7 @@ public struct MenuRootView: View {
     @EnvironmentObject private var controller: DisplayController
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var launchesAtLogin = LoginItem.isEnabled
+    @ObservedObject private var updater = Updater.shared
 
     public var body: some View {
         VStack(spacing: 0) {
@@ -412,9 +413,10 @@ public struct MenuRootView: View {
                 // Only ever shown when there is something to say. A permanently-present
                 // "Check for Updates" that usually reports nothing trains people to ignore it;
                 // a line that appears means a line worth reading.
-                if let release = controller.updates.available {
-                    Button(L10n.t("下载 \(release.version) 版…", "Download version \(release.version)…")) {
-                        NSWorkspace.shared.open(UpdateCheck.downloadPage)
+                if let version = updater.pending {
+                    Button(L10n.t("安装 \(version) 版…", "Install version \(version)…")) {
+                        controller.dismissPopover?()
+                        updater.checkNow()
                     }
                 }
                 Button(L10n.t("使用提示…", "Tips…")) { controller.showWelcome() }
