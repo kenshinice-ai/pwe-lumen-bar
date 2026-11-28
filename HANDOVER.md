@@ -235,6 +235,21 @@ Since 1.2.0 there is no Pro tier and no licence. Every feature is free; the sour
    - 仓库页的 Sponsor 按钮另有一个开关（Settings › Features › Sponsorships），2026-10-14 已打开。
      它不依赖 Sponsors 审核：只有 custom 链接时也显示，右栏「Sponsor this project」指向支持页（2026-10-14 实测）。
 
+10. **下一次发版改用 Sparkle 自动更新**（Lee 2026-11-28 定；顺序 AI Bar → Monitor → Lumen Bar）。
+    做法和成功判据在 `07 TOOLS/AUTO-UPDATE.md`，规矩在 `07 TOOLS/HANDOFF.md` §0 第 12 条。
+    发版本身仍要 Lee 在本会话说。Lumen 特有的六点（2026-11-28 核对代码）：
+    - 开关现在存在共享设置域 `com.pwegroup.pwelumenbar.settings` 的 `updateChecks`（`UpdateCheck.swift:78`）。
+      Sparkle 的设置在 app 自己的域里。迁移：启动时读一次旧键，按 AUTO-UPDATE §2 第 4 步设好 Sparkle，再删旧键。
+    - `pwelumenctl updatecheck`（`main.swift:825`）自检的是旧请求体，用了 `UpdateCheck.payload` 和 `isNewer`。
+      改成印出 feed 地址和请求里带的 User-Agent，或者删掉这条命令。不改它，`UpdateCheck.swift` 就删不掉。
+    - 更新器放在 `LumenBarUI`，不放 `LumenBarCore`：`swift test` 只链接 Core，测试不用带 Sparkle。
+      `-F` 和 rpath 由 `scripts/build-app.sh` 传给 `swift build`，不写进 `Package.swift`（路径来自 `sparkle-deps.sh`）。
+    - 设置里那段「只发三样东西」的说明要重写：改用 Sparkle 后，请求只发往 feed，User-Agent 里带 app 名和版本号，不再带 macOS 版本。
+      产品页「你的数据」一节跟着改，由工具站会话上线。
+    - Lumen 没有 Homebrew cask，AUTO-UPDATE §2 第 8 步不适用。
+    - `ship-check` 里 Lumen 登记的是 2 个 Mach-O、只链接系统库。加 Sparkle 后要按 §2 第 6 步换成 profile。
+      `Tests/LumenBarCoreTests/UpdateCheckTests.swift` 随 `UpdateCheck.swift` 一起删，`check-shared-sources.py` 的 `COPIES` 删 Lumen 那一行。
+
 ---
 
 ## 八、诊断 / Diagnostics
