@@ -840,8 +840,8 @@ case "updatecheck":
         exit(1)
     }
     print(L10n.t("更新清单：\(info["SUFeedURL"] as? String ?? "—")", "Feed: \(info["SUFeedURL"] as? String ?? "—")"))
-    print(L10n.t("请求里带的：User-Agent「PWE Lumen Bar/\(info["CFBundleShortVersionString"] as? String ?? "?") Sparkle/…」，没有别的",
-                 "Sent: the User-Agent \"PWE Lumen Bar/\(info["CFBundleShortVersionString"] as? String ?? "?") Sparkle/…\", nothing else"))
+    print(L10n.t("请求里带的：User-Agent「PWE Lumen Bar/\(info["CFBundleShortVersionString"] as? String ?? "?") Sparkle/…」和系统语言（Accept-Language），没有别的",
+                 "Sent: the User-Agent \"PWE Lumen Bar/\(info["CFBundleShortVersionString"] as? String ?? "?") Sparkle/…\" and the system language (Accept-Language), nothing else"))
     expect(info["SUFeedURL"] as? String == UpdateFeed.url.absoluteString, "the feed is \(UpdateFeed.url.absoluteString)")
     expect((info["SUPublicEDKey"] as? String)?.isEmpty == false, "a public EdDSA key is set")
     expect(info["SURequireSignedFeed"] as? Bool == true, "the feed must be signed")

@@ -246,7 +246,7 @@ Since 1.2.0 there is no Pro tier and no licence. Every feature is free; the sour
     - `scripts/build-app.sh`：用 `../sparkle-deps.sh` 取 Sparkle，只给 App 链接，嵌进 `Contents/Frameworks`（去掉头文件、模块和 XPC 服务），写 Info.plist 的八个键，由内向外签名；
       App 没链接 Sparkle、或 `pwelumenctl` 链接了 Sparkle，都会让构建失败。
     - `scripts/package.sh`：ship-check 用 `scripts/ship-check.profile`（5 个 Mach-O，允许 `127.0.0.1`）；公证后用 `sign_update --account pwe-tools` 给 DMG 签名，打印要交给工具站的三个值。
-    - 设置里的说明、`Read Me First`、两份指南都改成「自动下载并安装，默认关闭，请求里只有 App 名和版本号」。
+    - 设置里的说明、`Read Me First`、两份指南都改成「自动下载并安装，默认关闭，请求里带 App 名、版本号和系统语言」（2026-11-28 实测 1.2.2 的请求头：User-Agent `PWE Lumen Bar/1.2.2 Sparkle/2.9.6`、`Accept-Language: en-AU,en;q=0.9`，另有 Accept、Accept-Encoding、Connection）。
     端到端测试（2026-11-28，本机，测完已复原）：
     - 1.2.2 候选包：`package.sh --notarize` 通过，App 和 DMG 都公证并钉好票据，ship-check 通过（5 个 Mach-O）。
     - 本机起 127.0.0.1 的签名清单，开一份 1.2.1 构建：启动后约 1 秒找到 1.2.2 并下载，退出后约 4 秒装好。

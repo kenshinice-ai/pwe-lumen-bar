@@ -364,8 +364,8 @@ on the right, with what rebinding looks like.
    "Download and install new versions automatically". That one is off until you turn it
    on; then it fetches the update list from pwestudio.site once a day, downloads a new
    version by itself and installs it when you quit PWE Lumen Bar, and only if it carries
-   PWE's signature. The request carries the app's name and version. "Check now" works at
-   any time.
+   PWE's signature. The request carries the app's name and version, and the system
+   language setting every web request carries. "Check now" works at any time.
 2. **Display information** — one row per display; expanding it shows everything
    (physical size, PPI, white point, colour space, bit depth, signal encoding,
    HDR/EDR, DSC, EDID), ready to copy out. Reading this costs something, so

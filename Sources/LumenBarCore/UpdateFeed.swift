@@ -6,8 +6,9 @@ import Foundation
 /// From 1.2.2 the app updates itself with Sparkle (`07 TOOLS/AUTO-UPDATE.md`). A check is one
 /// request for `url`, a feed signed with PWE Tools' EdDSA key; the app installs only an archive
 /// whose signature matches the key in its Info.plist and whose code signature has this team.
-/// The request carries the app's name and version in its User-Agent and nothing else: system
-/// profiling is off. Checks are off until the reader turns them on.
+/// The request carries the app's name and version in its User-Agent, and the Accept-Language
+/// header URLSession adds to every request (the system language; measured 2026-11-28 on 1.2.2:
+/// `en-AU,en;q=0.9`). System profiling is off. Checks are off until the reader turns them on.
 ///
 /// Until 1.2.1 the app had its own reminder (UpdateCheck, POST to `/app/check` with product,
 /// version and macOS version). That endpoint stays on the site for copies not yet updated.

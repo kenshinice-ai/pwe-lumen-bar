@@ -164,8 +164,8 @@ struct SettingsView: View {
         Button(L10n.t("现在检查", "Check now")) { updater.checkNow() }
             .disabled(!Updater.isBuilt)
 
-        Text(L10n.t("打开后，每天向 pwestudio.site 取一次更新清单；有新版本就自动下载，在你退出 PWE Lumen Bar 时安装。请求里只有这个 App 的名字和版本号，不发显示器型号、序列号、设置，也不发能认出这台机器的东西。新版本必须带 PWE 的签名才会被安装。",
-                    "When on, it fetches the update list from pwestudio.site once a day; a new version downloads by itself and installs when you quit PWE Lumen Bar. The request carries this app's name and version and nothing else: no display models, no serial numbers, no settings, nothing that identifies the machine. A new version installs only if it carries PWE's signature."))
+        Text(L10n.t("打开后，每天向 pwestudio.site 取一次更新清单；有新版本就自动下载，在你退出 PWE Lumen Bar 时安装。请求里带这个 App 的名字和版本号，以及每个网页请求都会带的系统语言设置；不发显示器型号、序列号、设置，也不发能认出这台机器的东西。新版本必须带 PWE 的签名才会被安装。",
+                    "When on, it fetches the update list from pwestudio.site once a day; a new version downloads by itself and installs when you quit PWE Lumen Bar. The request carries this app's name and version, and the system language setting every web request carries; no display models, no serial numbers, no settings, nothing that identifies the machine. A new version installs only if it carries PWE's signature."))
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
