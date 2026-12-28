@@ -110,6 +110,18 @@ public final class BrightnessEngine {
         }
     }
 
+    /// The built-in panel's brightness and nothing else, for asking every few seconds: listing the
+    /// displays reads every one's whole mode table. Nil while the panel is off or the lid is shut.
+    public func builtInBrightness() -> Double? {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 32)
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(32, &ids, &count) == .success,
+              let id = ids[0 ..< Int(count)].first(where: { CGDisplayIsBuiltin($0) == 1 }),
+              let get = Dyn.symbol("DisplayServicesGetBrightness", as: GetBrightness.self) else { return nil }
+        var value: Float = 0
+        return get(id, &value) == 0 ? Double(value) : nil
+    }
+
     @discardableResult
     public func setBrightness(_ value: Double, for display: DisplayInfo) -> Bool {
         let clamped = min(max(value, 0), 1)

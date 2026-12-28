@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import LumenBarCore
 
@@ -11,53 +12,60 @@ import LumenBarCore
 /// proportionally dimmer.
 @MainActor
 final class AmbientSync {
-    /// The built-in brightness moves in small steps; anything below this is
-    /// noise not worth a DDC write.
-    private static let threshold = 0.01
     private static let interval: TimeInterval = 5
 
     private var timer: Timer?
-    private var lastBuiltInValue: Double?
+    private var follow = AmbientFollow()
+    private var hasFollowers = false
+    private var screensAsleep = false
     private let onAdjust: (DisplayInfo, Double) -> Void
 
     init(onAdjust: @escaping (DisplayInfo, Double) -> Void) {
         self.onAdjust = onAdjust
+        let center = NSWorkspace.shared.notificationCenter
+        for (name, asleep) in [(NSWorkspace.screensDidSleepNotification, true),
+                               (NSWorkspace.screensDidWakeNotification, false)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.screensChanged(asleep: asleep) }
+            }
+        }
     }
 
     deinit { timer?.invalidate() }
 
     /// Runs only while at least one display is set to follow.
     func update(hasFollowers: Bool) {
-        if hasFollowers, timer == nil {
-            timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
+        self.hasFollowers = hasFollowers
+        startOrStop()
+    }
+
+    private func screensChanged(asleep: Bool) {
+        screensAsleep = asleep
+        startOrStop()
+    }
+
+    private func startOrStop() {
+        let shouldRun = hasFollowers && !screensAsleep
+        if shouldRun, timer == nil {
+            let timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.tick() }
             }
-            lastBuiltInValue = currentBuiltInBrightness()
-            Log.info("ambient sync started")
-        } else if !hasFollowers, timer != nil {
+            // Nobody notices a second. The Mac gets to wake once for several things.
+            timer.tolerance = 1
+            self.timer = timer
+            tick()
+        } else if !shouldRun, timer != nil {
             timer?.invalidate()
             timer = nil
-            Log.info("ambient sync stopped")
         }
     }
 
-    private func currentBuiltInBrightness() -> Double? {
-        guard let builtIn = DisplayRegistry.shared.onlineDisplays().first(where: \.isBuiltin)
-        else { return nil }
-        return BrightnessEngine.shared.brightness(of: builtIn)
-    }
-
     private func tick() {
-        guard let current = currentBuiltInBrightness() else { return }
-        defer { lastBuiltInValue = current }
-        guard let previous = lastBuiltInValue,
-              abs(current - previous) >= Self.threshold else { return }
-
+        guard let builtIn = BrightnessEngine.shared.builtInBrightness(), follow.shouldMove(for: builtIn) else { return }
         for display in DisplayRegistry.shared.onlineDisplays() where !display.isBuiltin {
             guard let preferences = DisplaySettingsStore.shared.preferences(for: display.persistentKey),
                   preferences.followsBuiltIn == true else { continue }
-            let ratio = preferences.followRatio ?? 1.0
-            onAdjust(display, min(max(current * ratio, 0), 1))
+            onAdjust(display, AmbientFollow.target(builtIn: builtIn, ratio: preferences.followRatio))
         }
     }
 }
