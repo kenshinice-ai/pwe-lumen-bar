@@ -453,7 +453,7 @@ public final class DisplayController: ObservableObject {
             DispatchQueue.main.async {
                 for display in arrivals { self.restoringKeys.remove(display.persistentKey) }
                 guard !summary.isEmpty else { return }
-                let parts = summary.map { "\($0.key): \($0.value.joined(separator: "、"))" }
+                let parts = summary.map { "\($0.key): \($0.value.joined(separator: L10n.t("、", ", ")))" }
                 self.status = L10n.t("已恢复 \(parts.joined(separator: "；"))",
                                      "Restored \(parts.joined(separator: "; "))")
                 self.refresh()

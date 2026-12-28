@@ -211,7 +211,7 @@ struct DisplayCardView: View {
                         Button {
                             controller.place(card, edge)
                         } label: {
-                            Label(L10n.t("放到主屏\(edge.label)", "Place \(edge.label.lowercased()) of the main display"),
+                            Label(L10n.t("放到主屏\(edge.label)", "Place \(edge.preposition) the main display"),
                                   systemImage: edge.symbol)
                         }
                     }

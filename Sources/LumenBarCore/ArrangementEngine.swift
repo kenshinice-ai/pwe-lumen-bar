@@ -16,6 +16,16 @@ public enum ArrangementEdge: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// For English sentences: "left of" a display, but "above" it.
+    public var preposition: String {
+        switch self {
+        case .left: return "left of"
+        case .right: return "right of"
+        case .above: return "above"
+        case .below: return "below"
+        }
+    }
+
     public var symbol: String {
         switch self {
         case .left: return "rectangle.lefthalf.inset.filled"

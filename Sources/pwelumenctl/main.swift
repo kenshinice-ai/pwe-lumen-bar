@@ -717,7 +717,7 @@ case "arrange":
             : (displays().first(where: \.isMain) ?? display)
         print(ArrangementEngine.place(display, edge, relativeTo: anchor)
               ? L10n.t("\(display.name) 已放到 \(anchor.name) 的\(edge.label)",
-                       "\(display.name) placed to the \(edge.label.lowercased()) of \(anchor.name)")
+                       "\(display.name) placed \(edge.preposition) \(anchor.name)")
               : L10n.t("排列失败", "Failed"))
     }
 
