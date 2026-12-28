@@ -73,7 +73,7 @@ Every capability is **probed at run time**. What cannot be probed is greyed out 
 | Refresh rate | ✅ | ✅ | As above |
 | Input source | — | ✅ | DDC `0x60` |
 | Rotation | ✅ | ✅ | SkyLight `SLSSetDisplayRotation` |
-| **Turn one display off / on** | ✅ | ✅ | DDC power where supported, otherwise taken off the desktop — both reversible |
+| **Turn one display off / on** | ✅ | ✅ | Taken off the desktop, always reversible. It never cuts the monitor's power |
 | Remove from desktop | ✅ | ✅ | Private `CGSConfigureDisplayEnabled` |
 | Main display / mirror | ✅ | ✅ | Public CoreGraphics API |
 
