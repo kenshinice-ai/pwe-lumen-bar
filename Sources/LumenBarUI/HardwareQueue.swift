@@ -20,6 +20,15 @@ final class HardwareQueue {
         queue.async(execute: work)
     }
 
+    /// For quitting only: run `work` after everything already queued and wait for it, but never
+    /// longer than `timeout`. Queued work hands results to the main queue without waiting for it,
+    /// so blocking the main thread here cannot deadlock.
+    func runAndWait(timeout: TimeInterval, _ work: @escaping () -> Void) {
+        let done = DispatchSemaphore(value: 0)
+        queue.async { work(); done.signal() }
+        _ = done.wait(timeout: .now() + timeout)
+    }
+
     /// Latest-value-wins. `work` runs at most once per `interval` per key.
     func coalesce(key: String, value: Double,
                   interval: TimeInterval = 0.05,

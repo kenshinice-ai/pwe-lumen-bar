@@ -91,6 +91,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // First, while everything else is still as the person left it.
+        controller?.revertUnconfirmedForQuit()
         // Gamma changes outlive the process — never leave a screen dimmed or
         // tinted with no app around to undo it.
         BrightnessEngine.shared.restoreAllGamma()

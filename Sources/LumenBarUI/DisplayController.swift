@@ -968,6 +968,18 @@ public final class DisplayController: ObservableObject {
         }
     }
 
+    /// Quitting is not an answer. Changes are committed permanently, so one nobody confirmed would
+    /// outlive the app with nothing left to take it back. Installing an update quits the app too.
+    public func revertUnconfirmedForQuit() {
+        ConfirmRevertPanel.withdraw()
+        guard let entry = unconfirmed.revert() else { return }
+        HardwareQueue.shared.runAndWait(timeout: 5) {
+            guard let info = DisplayRegistry.shared.onlineDisplays()
+                .first(where: { $0.persistentKey == entry.key }) else { return }
+            entry.original.apply(to: info)
+        }
+    }
+
     /// Pay back a revert that found the display gone, now that it is here again.
     private func payOwedReverts() {
         guard !owedReverts.isEmpty else { return }
