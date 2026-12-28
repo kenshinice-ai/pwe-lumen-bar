@@ -7,6 +7,8 @@ import Foundation
 public struct EDIDSummary {
     public let manufacturer: String
     public let productCode: UInt16
+    /// The three letters still packed, which is how CoreGraphics reports a vendor.
+    public let vendorNumber: UInt32
     public let serial: UInt32
     public let week: Int
     public let year: Int
@@ -25,6 +27,7 @@ public struct EDIDSummary {
             Character(UnicodeScalar(UInt8(((packed >> shift) & 0x1F) + 64)))
         }
         self.manufacturer = String([letter(10), letter(5), letter(0)])
+        self.vendorNumber = UInt32(packed)
         self.productCode = UInt16(bytes[11]) << 8 | UInt16(bytes[10])
         self.serial = UInt32(bytes[15]) << 24 | UInt32(bytes[14]) << 16
             | UInt32(bytes[13]) << 8 | UInt32(bytes[12])

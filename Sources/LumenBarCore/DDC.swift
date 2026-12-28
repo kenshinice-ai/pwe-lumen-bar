@@ -247,8 +247,8 @@ public final class DDCRegistry {
 
     private var services: [CGDirectDisplayID: DDCService] = [:]
     private var probed: Set<CGDirectDisplayID> = []
-    /// Manual channel overrides, keyed by persistent display key. Positional
-    /// pairing is a guess; this is the user's correction to it.
+    /// Manual channel overrides, keyed by persistent display key: the person's correction for a
+    /// pairing that could not be read from the monitors themselves.
     private var channelOverrides: [String: Int] = [:]
     private let lock = NSLock()
 
@@ -266,6 +266,15 @@ public final class DDCRegistry {
         invalidate()
     }
 
+    /// Back to finding the channel automatically.
+    public func clearChannel(forKey key: String) {
+        lock.lock()
+        channelOverrides[key] = nil
+        Defaults.shared.set(channelOverrides, forKey: "ddcChannelOverrides")
+        lock.unlock()
+        invalidate()
+    }
+
     public func channel(forKey key: String) -> Int? {
         lock.lock(); defer { lock.unlock() }
         return channelOverrides[key]
@@ -275,6 +284,7 @@ public final class DDCRegistry {
         lock.lock()
         services.removeAll()
         probed.removeAll()
+        pairs = nil
         responsive.removeAll()
         capabilityCache.removeAll()
         featureSupport.removeAll()
@@ -295,16 +305,44 @@ public final class DDCRegistry {
         defer { ports.forEach { IOObjectRelease($0) } }
         guard !ports.isEmpty else { return nil }
 
-        let externals = DisplayRegistry.shared.onlineDisplays().filter { !$0.isBuiltin }
-        let positional = externals.firstIndex { $0.id == display.id } ?? 0
-        let index = channelOverrides[display.persistentKey] ?? positional
-        guard index < ports.count, let service = DDCService(service: ports[index]) else {
-            Log.error("no DDC channel \(index) for \(display.name) (\(ports.count) available)")
+        let pair = channelOverrides[display.persistentKey].map { DDCPairing.Pair(channel: $0, basis: .manual) }
+            ?? pairing(ports)[display.id]
+        guard let pair, pair.channel < ports.count, let service = DDCService(service: ports[pair.channel]) else {
+            Log.error("no DDC channel for \(display.name) (\(ports.count) available)")
             return nil
         }
         services[display.id] = service
-        Log.info("DDC channel \(index) bound to \(display.name)")
+        bases[display.id] = pair
+        Log.info("DDC channel \(pair.channel) bound to \(display.name), by \(pair.basis.rawValue)")
         return service
+    }
+
+    private var pairs: [CGDirectDisplayID: DDCPairing.Pair]?
+    private var bases: [CGDirectDisplayID: DDCPairing.Pair] = [:]
+
+    /// The channel a display is using and how it was found, for `diag` and the menu.
+    public func pair(for display: DisplayInfo) -> DDCPairing.Pair? {
+        guard service(for: display) != nil else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        return bases[display.id]
+    }
+
+    /// Worked out once per set of displays, since it reads an EDID over every channel. Called with
+    /// the lock held.
+    private func pairing(_ ports: [io_service_t]) -> [CGDirectDisplayID: DDCPairing.Pair] {
+        if let pairs { return pairs }
+        let answers = ports.map { port -> DDCPairing.Identity? in
+            guard let block = DDCService(service: port)?.edid(), let edid = EDIDSummary(block: block) else { return nil }
+            return .init(vendor: edid.vendorNumber, model: UInt32(edid.productCode), serial: edid.serial)
+        }
+        // Only displays that can have a channel: an AirPlay one in the count shifts all the others.
+        let displays = DisplayRegistry.shared.onlineDisplays()
+            .filter { !$0.isBuiltin && $0.connection.canCarryDDC }
+            .map { (id: $0.id, identity: DDCPairing.Identity(vendor: $0.vendor, model: $0.model, serial: $0.serial)) }
+        let result = DDCPairing.pair(displays: displays, ports: answers,
+                                     someAreOff: !OffDisplayStore.shared.records.isEmpty)
+        pairs = result
+        return result
     }
 
     private var responsive: [String: Bool] = [:]

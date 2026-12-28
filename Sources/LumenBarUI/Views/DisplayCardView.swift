@@ -270,11 +270,17 @@ struct DisplayCardView: View {
             }
             if card.ddcChannelCount > 1 {
                 Menu(L10n.t("DDC 通道", "DDC channel")) {
+                    Button {
+                        controller.setDDCChannel(nil, for: card)
+                    } label: {
+                        Text((card.ddcChannelIsManual ? "     " : "✓  ") + automaticChannelLabel)
+                    }
+                    Divider()
                     ForEach(0 ..< card.ddcChannelCount, id: \.self) { channel in
                         Button {
                             controller.setDDCChannel(channel, for: card)
                         } label: {
-                            Text((card.ddcChannel == channel ? "✓  " : "     ")
+                            Text((card.ddcChannelIsManual && card.ddcChannel == channel ? "✓  " : "     ")
                                  + L10n.t("通道 \(channel)", "Channel \(channel)"))
                         }
                     }
@@ -334,6 +340,11 @@ struct DisplayCardView: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .help(L10n.t("这块屏的更多操作", "More actions for this display"))
+    }
+
+    private var automaticChannelLabel: String {
+        guard !card.ddcChannelIsManual, let channel = card.ddcChannel else { return L10n.t("自动", "Automatic") }
+        return L10n.t("自动（现在是通道 \(channel)）", "Automatic (now channel \(channel))")
     }
 
     private var modeSummary: String {

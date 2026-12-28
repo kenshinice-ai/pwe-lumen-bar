@@ -193,6 +193,9 @@ case "diag":
                  ? L10n.t("可用", "supported") : L10n.t("不可用", "unsupported"))
               + "  \(display.rotation.label)")
         if display.connection.canCarryDDC {
+            let pair = DDCRegistry.shared.pair(for: display)
+            print("    " + L10n.t("DDC 通道: ", "DDC channel: ")
+                  + (pair.map { "\($0.channel)  (\($0.basis.rawValue))" } ?? "—"))
             let input = InputEngine.currentRawValue(for: display)
             print("    " + L10n.t("输入源 : ", "Input      : ")
                   + (input.map { InputSource(rawValue: $0)?.label ?? "0x\(String($0, radix: 16))" } ?? "—"))

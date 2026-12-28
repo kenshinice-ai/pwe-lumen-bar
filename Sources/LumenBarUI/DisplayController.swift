@@ -43,7 +43,9 @@ public struct DisplayCard: Identifiable {
     var isAsleep = false
     var isProtected = false
     var hasHiDPIOverride = false
+    /// The channel in use, and whether the person chose it.
     var ddcChannel: Int?
+    var ddcChannelIsManual = false
     var ddcChannelCount = 0
     var isLoaded = false
 
@@ -380,7 +382,8 @@ public final class DisplayController: ObservableObject {
             card.followsBuiltIn =
                 DisplaySettingsStore.shared.preferences(for: info.persistentKey)?.followsBuiltIn == true
             card.ddcChannelCount = DDCRegistry.shared.availableChannelCount()
-            card.ddcChannel = DDCRegistry.shared.channel(forKey: info.persistentKey)
+            card.ddcChannelIsManual = DDCRegistry.shared.channel(forKey: info.persistentKey) != nil
+            card.ddcChannel = DDCRegistry.shared.pair(for: info)?.channel
         }
         card.isLoaded = true
         return card
@@ -1680,11 +1683,14 @@ public final class DisplayController: ObservableObject {
 
     /// Re-pair a monitor with a different DDC channel.
     ///
-    /// Channels are matched positionally because macOS exposes nothing tying an
-    /// I2C pipe to a display ID; with two identical monitors the guess can land
-    /// on the wrong one, and this is the correction.
-    func setDDCChannel(_ channel: Int, for card: DisplayCard) {
-        DDCRegistry.shared.setChannel(channel, forKey: card.info.persistentKey)
+    /// Channels are matched by asking each monitor who it is. Two identical ones without a serial
+    /// give the same answer, and this is the correction for that. Nil goes back to automatic.
+    func setDDCChannel(_ channel: Int?, for card: DisplayCard) {
+        if let channel {
+            DDCRegistry.shared.setChannel(channel, forKey: card.info.persistentKey)
+        } else {
+            DDCRegistry.shared.clearChannel(forKey: card.info.persistentKey)
+        }
         BrightnessEngine.shared.invalidate()
         refresh()
     }
