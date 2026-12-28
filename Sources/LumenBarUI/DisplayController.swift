@@ -235,6 +235,18 @@ public final class DisplayController: ObservableObject {
 
     // MARK: - Loading
 
+    /// The refresh button: ask every display again what it can do, then read it.
+    ///
+    /// Switching DDC/CI on in a monitor's own menu causes no reconfiguration, so what was learned
+    /// before has to be dropped by hand. Opening the panel does not do this: probing takes a
+    /// second or more per monitor.
+    func redetect() {
+        DDCRegistry.shared.invalidate()
+        BrightnessEngine.shared.invalidate()
+        RotationEngine.invalidateSupportCache()
+        refresh()
+    }
+
     public func refresh() {
         let displays = DisplayRegistry.shared.onlineDisplays()
         offRecords = OffDisplayStore.shared.reconcile(active: displays)

@@ -155,7 +155,7 @@ public enum URLCommands {
             }
 
         case "refresh":
-            controller.refresh()
+            controller.redetect()
 
         case "settings":
             controller.openSettings()

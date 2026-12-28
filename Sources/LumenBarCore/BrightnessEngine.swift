@@ -17,6 +17,8 @@ public final class BrightnessEngine {
     private typealias CanChangeBrightness = @convention(c) (CGDirectDisplayID) -> Bool
 
     private var channelCache: [CGDirectDisplayID: BrightnessChannel] = [:]
+    /// Survives `invalidate`, to notice a display changing over from one channel to another.
+    private var lastChannel: [CGDirectDisplayID: BrightnessChannel] = [:]
     /// Identities that have answered DDC brightness at least once.
     private var knownDDCDisplays: Set<String> = []
     private var softwareLevels: [CGDirectDisplayID: Double] = [:]
@@ -47,12 +49,17 @@ public final class BrightnessEngine {
 
         lock.lock()
         channelCache[display.id] = resolved
+        // Dimmed in software until now, and the backlight has just started to answer. Left as it
+        // is, the old curve would go on darkening the picture underneath the real control.
+        let wasSoftware = lastChannel.updateValue(resolved, forKey: display.id) == .gamma
+        let dropsCurve = wasSoftware && resolved != .gamma && (gammaStates[display.id]?.dim ?? 1) < 1
         // Remember a hardware channel against the display's identity. DDC reads
         // are occasionally flaky, and one dropped reply used to demote a
         // monitor to software dimming for the rest of the session — the slider
         // kept moving while the backlight stopped listening.
         if resolved == .ddc { knownDDCDisplays.insert(display.persistentKey) }
         lock.unlock()
+        if dropsCurve { setSoftwareDim(1, for: display) }
         Log.info("brightness channel for \(display.name): \(resolved.rawValue)")
         return resolved
     }

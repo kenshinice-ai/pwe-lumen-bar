@@ -48,7 +48,7 @@ struct SettingsView: View {
                 ForEach(controller.cards) { card in
                     DisplayInfoRow(card: card)
                 }
-                Button(L10n.t("刷新", "Refresh")) { controller.refresh() }
+                Button(L10n.t("刷新", "Refresh")) { controller.redetect() }
                 HiDPIExplainer()
             }
 

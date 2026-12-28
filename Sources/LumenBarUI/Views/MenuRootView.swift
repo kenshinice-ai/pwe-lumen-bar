@@ -37,7 +37,7 @@ public struct MenuRootView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Button {
-                controller.refresh()
+                controller.redetect()
             } label: {
                 Image(systemName: "arrow.clockwise")
             }
@@ -80,7 +80,7 @@ public struct MenuRootView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 20)
-                Button(L10n.t("重新检测", "Detect again")) { controller.refresh() }
+                Button(L10n.t("重新检测", "Detect again")) { controller.redetect() }
                     .disabled(controller.isRefreshing)
                     .padding(.top, 2)
             }
@@ -352,7 +352,7 @@ public struct MenuRootView: View {
                     }
                 }
                 Divider()
-                Button(L10n.t("重新检测显示器", "Re-detect displays")) { controller.refresh() }
+                Button(L10n.t("重新检测显示器", "Re-detect displays")) { controller.redetect() }
                 Button(L10n.t("显示器设置…", "Displays Settings…")) { controller.openDisplaySettings() }
                 Button(L10n.t("截取所有屏幕", "Capture every display")) {
                     controller.captureAllToFiles()
