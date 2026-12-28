@@ -161,7 +161,7 @@ public final class DisplayController: ObservableObject {
         return FileManager.default.fileExists(atPath: path) ? NSSound(contentsOfFile: path, byReference: true) : nil
     }()
 
-    private lazy var ambientSync = AmbientSync { [weak self] display, value in
+    private lazy var ambientSync = AmbientSync(onAdjust: { [weak self] display, value in
         guard let self else { return }
         HardwareQueue.shared.coalesce(key: "ambient-\(display.id)", value: value) { latest in
             if BrightnessEngine.shared.setBrightness(latest, for: display) {
@@ -169,7 +169,13 @@ public final class DisplayController: ObservableObject {
             }
         }
         self.update(display.id) { $0.brightness = value }
-    }
+    }, onNeedsRatio: { display, builtIn in
+        HardwareQueue.shared.run {
+            guard let value = BrightnessEngine.shared.brightness(of: display),
+                  let ratio = AmbientFollow.ratio(of: value, to: builtIn) else { return }
+            DisplaySettingsStore.shared.writeAlways(display.persistentKey) { $0.followRatio = ratio }
+        }
+    })
     @Published private(set) var isRefreshing = false
 
     /// Displays PWE Lumen Bar has switched off. A display taken off the desktop
@@ -687,8 +693,23 @@ public final class DisplayController: ObservableObject {
         let info = card.info
         HardwareQueue.shared.coalesce(key: "brightness-\(card.id)", value: value) { latest in
             let ok = BrightnessEngine.shared.setBrightness(latest, for: info)
-            if ok { DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = latest } }
+            if ok { Self.remember(latest, for: [info]) }
             self.reportIfFailed(ok, info, L10n.t("亮度", "Brightness"))
+        }
+    }
+
+    /// A brightness somebody chose, already on the hardware. A display that follows the built-in
+    /// panel goes on following from there; keeping the old ratio put it back at the next change of
+    /// light. Off the main thread.
+    private nonisolated static func remember(_ value: Double, for displays: [DisplayInfo]) {
+        let settings = DisplaySettingsStore.shared
+        let builtIn = BrightnessEngine.shared.builtInBrightness()
+        for info in displays {
+            settings.update(info.persistentKey) { $0.brightness = value }
+            if settings.preferences(for: info.persistentKey)?.followsBuiltIn == true,
+               let ratio = AmbientFollow.ratio(of: value, to: builtIn) {
+                settings.writeAlways(info.persistentKey) { $0.followRatio = ratio }
+            }
         }
     }
 
@@ -735,9 +756,7 @@ public final class DisplayController: ObservableObject {
         }
         let infos = targets.map(\.info)
         HardwareQueue.shared.coalesce(key: "brightness-all", value: value) { latest in
-            for info in infos where BrightnessEngine.shared.setBrightness(latest, for: info) {
-                DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = latest }
-            }
+            Self.remember(latest, for: infos.filter { BrightnessEngine.shared.setBrightness(latest, for: $0) })
         }
     }
 
@@ -791,9 +810,7 @@ public final class DisplayController: ObservableObject {
             update(other.id) { $0.brightness = target }
             let info = other.info
             HardwareQueue.shared.coalesce(key: "brightness-\(other.id)", value: target) { latest in
-                if BrightnessEngine.shared.setBrightness(latest, for: info) {
-                    DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = latest }
-                }
+                if BrightnessEngine.shared.setBrightness(latest, for: info) { Self.remember(latest, for: [info]) }
             }
         }
     }
@@ -817,12 +834,9 @@ public final class DisplayController: ObservableObject {
             var failed: [DisplayInfo] = []
             if let value {
                 for info in targets {
-                    if brightness.setBrightness(value, for: info) {
-                        DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = value }
-                    } else {
-                        failed.append(info)
-                    }
+                    if !brightness.setBrightness(value, for: info) { failed.append(info) }
                 }
+                Self.remember(value, for: targets.filter { info in !failed.contains { $0.id == info.id } })
             }
             DispatchQueue.main.async {
                 guard let value else {
@@ -1504,6 +1518,9 @@ public final class DisplayController: ObservableObject {
 
     // MARK: - Ambient follow
 
+    /// Its light sensor is what followers go by, so with the panel off there is nothing to follow.
+    var builtInIsLit: Bool { cards.contains { $0.info.isBuiltin } }
+
     /// Tie an external display's brightness to the built-in panel's, which
     /// macOS keeps adjusted from the ambient light sensor.
     func toggleFollowBuiltIn(_ card: DisplayCard) {
@@ -1512,10 +1529,7 @@ public final class DisplayController: ObservableObject {
 
         // Capture the ratio as it stands, so a screen the user keeps dimmer
         // stays proportionally dimmer rather than snapping to match.
-        let ratio: Double? = {
-            guard enabling, let builtInValue, builtInValue > 0.01 else { return nil }
-            return card.brightness / builtInValue
-        }()
+        let ratio = enabling ? AmbientFollow.ratio(of: card.brightness, to: builtInValue) : nil
 
         // Written unconditionally, but without switching on "remember every
         // display's settings" — that is a separate preference with its own
@@ -1523,13 +1537,16 @@ public final class DisplayController: ObservableObject {
         // feature's business.
         DisplaySettingsStore.shared.writeAlways(card.info.persistentKey) { preferences in
             preferences.followsBuiltIn = enabling
-            if let ratio { preferences.followRatio = ratio }
+            // Nil with the panel off: it is taken when the panel is back.
+            preferences.followRatio = ratio
         }
         update(card.id) { $0.followsBuiltIn = enabling }
         refreshAmbientSync()
 
         status = enabling
-            ? L10n.t("\(card.info.name) 将跟随内建屏亮度", "\(card.info.name) now follows the built-in display")
+            ? builtInIsLit
+                ? L10n.t("\(card.info.name) 将跟随内建屏亮度", "\(card.info.name) now follows the built-in display")
+                : L10n.t("内建屏现在没亮着，等它亮了再跟随", "The built-in display is off. Following starts when it is back.")
             : nil
     }
 

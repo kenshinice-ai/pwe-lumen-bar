@@ -19,9 +19,13 @@ final class AmbientSync {
     private var hasFollowers = false
     private var screensAsleep = false
     private let onAdjust: (DisplayInfo, Double) -> Void
+    /// A display that was set to follow while the built-in panel was off has no ratio yet.
+    private let onNeedsRatio: (DisplayInfo, Double) -> Void
 
-    init(onAdjust: @escaping (DisplayInfo, Double) -> Void) {
+    init(onAdjust: @escaping (DisplayInfo, Double) -> Void,
+         onNeedsRatio: @escaping (DisplayInfo, Double) -> Void) {
         self.onAdjust = onAdjust
+        self.onNeedsRatio = onNeedsRatio
         let center = NSWorkspace.shared.notificationCenter
         for (name, asleep) in [(NSWorkspace.screensDidSleepNotification, true),
                                (NSWorkspace.screensDidWakeNotification, false)] {
@@ -65,7 +69,11 @@ final class AmbientSync {
         for display in DisplayRegistry.shared.onlineDisplays() where !display.isBuiltin {
             guard let preferences = DisplaySettingsStore.shared.preferences(for: display.persistentKey),
                   preferences.followsBuiltIn == true else { continue }
-            onAdjust(display, AmbientFollow.target(builtIn: builtIn, ratio: preferences.followRatio))
+            if let ratio = preferences.followRatio {
+                onAdjust(display, AmbientFollow.target(builtIn: builtIn, ratio: ratio))
+            } else {
+                onNeedsRatio(display, builtIn)
+            }
         }
     }
 }

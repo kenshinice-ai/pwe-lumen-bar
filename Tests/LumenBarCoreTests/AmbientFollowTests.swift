@@ -18,7 +18,7 @@ struct AmbientFollowTests {
     @Test func theRatioIsKept() {
         let ratio = AmbientFollow.ratio(of: 0.4, to: 0.8)
         #expect(ratio == 0.5)
-        #expect(AmbientFollow.target(builtIn: 0.6, ratio: ratio) == 0.3)
+        #expect(AmbientFollow.target(builtIn: 0.6, ratio: ratio ?? 0) == 0.3)
         #expect(AmbientFollow.target(builtIn: 0.9, ratio: 1.5) == 1)
         #expect(AmbientFollow.ratio(of: 0.4, to: 0) == nil && AmbientFollow.ratio(of: 0.4, to: nil) == nil)
     }

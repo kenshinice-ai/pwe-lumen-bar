@@ -23,8 +23,8 @@ public struct AmbientFollow {
         return true
     }
 
-    public static func target(builtIn: Double, ratio: Double?) -> Double {
-        min(max(builtIn * (ratio ?? 1), 0), 1)
+    public static func target(builtIn: Double, ratio: Double) -> Double {
+        min(max(builtIn * ratio, 0), 1)
     }
 
     /// How bright a follower is next to the built-in panel. Nil when that is too dark to divide by.

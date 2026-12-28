@@ -241,7 +241,9 @@ struct DisplayCardView: View {
                     controller.toggleFollowBuiltIn(card)
                 } label: {
                     Text((card.followsBuiltIn ? "✓  " : "     ")
-                         + L10n.t("跟随内建屏亮度", "Follow the built-in display's brightness"))
+                         + (card.followsBuiltIn && !controller.builtInIsLit
+                            ? L10n.t("跟随内建屏亮度（内建屏没亮着，暂不跟随）", "Follow the built-in display's brightness (it is off, so not now)")
+                            : L10n.t("跟随内建屏亮度", "Follow the built-in display's brightness")))
                 }
             }
             if !availableInputs.isEmpty {
