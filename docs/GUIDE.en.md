@@ -373,7 +373,8 @@ on the right, with what rebinding looks like.
    monitor?" at the bottom expands into what the diagram in
    [section 7](#7-forcing-hidpi-on) shows.
 3. **Displays** — "Remember each display's settings" restores brightness,
-   warmth, resolution and orientation after a reconnect. "Put the built-in panel
+   contrast, warmth, resolution and orientation after a reconnect and when the app
+   opens. An external display also gets its volume back after a reconnect. "Put the built-in panel
    away when an external display connects" does what it says.
 4. **Keyboard brightness & volume keys** — taking over F1/F2 and friends, which
    needs Accessibility. There are two rules here, and they differ:

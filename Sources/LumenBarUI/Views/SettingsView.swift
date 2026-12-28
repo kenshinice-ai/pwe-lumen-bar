@@ -56,8 +56,8 @@ struct SettingsView: View {
                 Toggle(L10n.t("记住每块屏的设置", "Remember each display's settings"),
                        isOn: Binding(get: { controller.rememberEnabled },
                                      set: { controller.setRememberEnabled($0) }))
-                Text(L10n.t("重新插拔后自动恢复亮度、色温、分辨率和方向。",
-                            "Restores brightness, warmth, resolution and orientation after a reconnect."))
+                Text(L10n.t("重新接上时，和打开本应用时，自动恢复亮度、对比度、色温、分辨率和方向。外接屏重新接上时，还恢复音量。",
+                            "Restores brightness, contrast, warmth, resolution and orientation after a reconnect and when the app opens. An external display also gets its volume back after a reconnect."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 

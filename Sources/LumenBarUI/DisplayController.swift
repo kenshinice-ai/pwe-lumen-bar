@@ -147,7 +147,9 @@ public final class DisplayController: ObservableObject {
     private lazy var ambientSync = AmbientSync { [weak self] display, value in
         guard let self else { return }
         HardwareQueue.shared.coalesce(key: "ambient-\(display.id)", value: value) { latest in
-            BrightnessEngine.shared.setBrightness(latest, for: display)
+            if BrightnessEngine.shared.setBrightness(latest, for: display) {
+                DisplaySettingsStore.shared.update(display.persistentKey) { $0.brightness = latest }
+            }
         }
         self.update(display.id) { $0.brightness = value }
     }
@@ -174,7 +176,8 @@ public final class DisplayController: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
     /// Identities seen in a previous refresh — anything else just arrived.
-    private var seenKeys: Set<String> = []
+    /// Nil until the first look, which is how starting up differs from plugging something in.
+    private var seenKeys: Set<String>?
     /// Guards against a restore triggering a reconfiguration that restores again.
     private var restoringKeys: Set<String> = []
     /// Displays with a PWE Lumen Bar-initiated change waiting on its confirmation.
@@ -402,8 +405,10 @@ public final class DisplayController: ObservableObject {
         // Two identical monitors that report no serial share an identity. Settings
         // restored by identity could land on the wrong one, so neither gets any.
         let counts = Dictionary(displays.map { ($0.persistentKey, 1) }, uniquingKeysWith: +)
+        let isLaunch = seenKeys == nil
+        let seen = seenKeys ?? []
         let arrivals = displays.filter {
-            !seenKeys.contains($0.persistentKey) && !restoringKeys.contains($0.persistentKey)
+            !seen.contains($0.persistentKey) && !restoringKeys.contains($0.persistentKey)
                 && counts[$0.persistentKey] == 1
         }
         seenKeys = Set(displays.map(\.persistentKey))
@@ -413,7 +418,7 @@ public final class DisplayController: ObservableObject {
         HardwareQueue.shared.run {
             var summary: [String: [String]] = [:]
             for display in arrivals {
-                let restored = DisplaySettingsStore.shared.restore(to: display)
+                let restored = DisplaySettingsStore.shared.restore(to: display, withVolume: !isLaunch)
                 if !restored.isEmpty { summary[display.name] = restored }
             }
             DispatchQueue.main.async {
@@ -707,7 +712,9 @@ public final class DisplayController: ObservableObject {
         }
         let infos = targets.map(\.info)
         HardwareQueue.shared.coalesce(key: "brightness-all", value: value) { latest in
-            for info in infos { BrightnessEngine.shared.setBrightness(latest, for: info) }
+            for info in infos where BrightnessEngine.shared.setBrightness(latest, for: info) {
+                DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = latest }
+            }
         }
     }
 
@@ -761,7 +768,9 @@ public final class DisplayController: ObservableObject {
             update(other.id) { $0.brightness = target }
             let info = other.info
             HardwareQueue.shared.coalesce(key: "brightness-\(other.id)", value: target) { latest in
-                _ = BrightnessEngine.shared.setBrightness(latest, for: info)
+                if BrightnessEngine.shared.setBrightness(latest, for: info) {
+                    DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = latest }
+                }
             }
         }
     }

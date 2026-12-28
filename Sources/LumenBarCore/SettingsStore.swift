@@ -176,8 +176,12 @@ public final class DisplaySettingsStore {
     /// What was actually put back, so the UI can say so rather than acting
     /// invisibly. A saved mode is only reapplied if the display still offers
     /// that exact mode — a monitor on a different cable may not.
+    ///
+    /// Volume only when `withVolume`, and only on an external display. It belongs to the sound that
+    /// is playing: opening the app must not turn up what someone has just turned down, and the
+    /// Mac's own speakers never went anywhere.
     @discardableResult
-    public func restore(to display: DisplayInfo) -> [String] {
+    public func restore(to display: DisplayInfo, withVolume: Bool) -> [String] {
         guard isEnabled, let preferences = preferences(for: display.persistentKey) else { return [] }
         var restored: [String] = []
 
@@ -209,7 +213,7 @@ public final class DisplaySettingsStore {
             restored.append(L10n.t("色温", "colour temperature"))
         }
 
-        if let volume = preferences.volume,
+        if withVolume, !display.isBuiltin, let volume = preferences.volume,
            AudioEngine.shared.setVolume(volume, for: display) {
             restored.append(L10n.t("音量", "volume"))
         }
