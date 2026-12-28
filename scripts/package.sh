@@ -49,6 +49,10 @@ echo "▸ Building $APP_NAME $VERSION…"
 ./scripts/build-app.sh >/dev/null
 APP="$BUILT"
 [[ -d "$APP" ]] || { echo "✗ $APP not found"; exit 1; }
+# A clone without ../sparkle-deps.sh builds without the updater. Fine to run, not to hand out: those
+# copies would never hear of a fix.
+[[ -d "$APP/Contents/Frameworks/Sparkle.framework" ]] \
+  || { echo "✗ this build has no updater (../sparkle-deps.sh is missing) — not packaging"; exit 1; }
 
 # ---------------------------------------------------------------- pre-flight
 #
@@ -57,10 +61,9 @@ APP="$BUILT"
 # packaging — if one has gone missing, the build in front of you is not a
 # release, it is a bug report.
 
-# The other apps carry a copy of UpdateCheck - three repositories, three build systems, nowhere
-# shared to put it. This is the one thing that duplication actually costs: nobody being told when
-# a fix reaches one copy and not the others. Skipped quietly when the file is not beside this app,
-# so a lone clone can still cut a release.
+# Some files exist in more than one of the PWE apps, with nowhere shared to put them. This tells
+# when a fix reached one copy and not the others. Skipped quietly when the script is not beside
+# this repository.
 if [[ -x ../check-shared-sources.py ]]; then
   echo "== shared sources =========================================="
   ../check-shared-sources.py || exit 1

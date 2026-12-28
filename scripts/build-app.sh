@@ -42,10 +42,19 @@ VERSION="${PWELUMEN_VERSION:-$(./scripts/version.sh)}"
 # Sparkle, pinned (version and SHA-256) and shared by the free PWE tools: 07 TOOLS/AUTO-UPDATE.md.
 # It is downloaded to ~/Library/Caches, outside iCloud, for the same FinderInfo reason as below.
 # The app links it; pwelumenctl does not (it never imports LumenBarUI, where the updater lives).
-SPARKLE_DIR="$(zsh ../sparkle-deps.sh)" || { echo "✗ could not get Sparkle (../sparkle-deps.sh)"; exit 1; }
-SPARKLE_FLAGS=(-Xswiftc -F -Xswiftc "$SPARKLE_DIR" -Xswiftc -DLUMEN_SPARKLE
-               -Xlinker -F -Xlinker "$SPARKLE_DIR"
-               -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+#
+# That script lives beside this repository on PWE's own Macs. A copy cloned by itself builds the
+# same app without the updater, and Settings says so. package.sh refuses to ship such a build.
+if [[ -f ../sparkle-deps.sh ]]; then
+  SPARKLE_DIR="$(zsh ../sparkle-deps.sh)" || { echo "✗ could not get Sparkle (../sparkle-deps.sh)"; exit 1; }
+  SPARKLE_FLAGS=(-Xswiftc -F -Xswiftc "$SPARKLE_DIR" -Xswiftc -DLUMEN_SPARKLE
+                 -Xlinker -F -Xlinker "$SPARKLE_DIR"
+                 -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+else
+  echo "==> no ../sparkle-deps.sh: building without the updater (everything else is the same)"
+  SPARKLE_DIR=""
+  SPARKLE_FLAGS=()
+fi
 # The update key and feed: AUTO-UPDATE.md §1 and §2 step 3. The public half only.
 SPARKLE_KEY="eXfjaNb5CmUc4xm2dY1JbMf+QEUjmB05fTEjjdPgqdw="
 SPARKLE_FEED="https://pwestudio.site/updates/lumenbar.xml"
@@ -95,27 +104,31 @@ fi
 # first step. (2026-09-16, after it stopped PWE AI Bar building at all.)
 SCRATCH="${PWELUMEN_BUILD_ROOT:-${TMPDIR:-/tmp}/pwelumenbar-spm}"
 echo "==> swift build -c $CONFIG  (scratch: $SCRATCH)"
-# The same flags on every call: a different set rebuilds everything.
-swift build -c "$CONFIG" --scratch-path "$SCRATCH" "${SPARKLE_FLAGS[@]}" --product PWELumenBar
-swift build -c "$CONFIG" --scratch-path "$SCRATCH" "${SPARKLE_FLAGS[@]}" --product pwelumenctl
+# The same flags on every call: a different set rebuilds everything. The +"…" form because the bash
+# macOS ships calls an empty array unbound under `set -u`.
+swift build -c "$CONFIG" --scratch-path "$SCRATCH" ${SPARKLE_FLAGS[@]+"${SPARKLE_FLAGS[@]}"} --product PWELumenBar
+swift build -c "$CONFIG" --scratch-path "$SCRATCH" ${SPARKLE_FLAGS[@]+"${SPARKLE_FLAGS[@]}"} --product pwelumenctl
 
-BIN="$(swift build -c "$CONFIG" --scratch-path "$SCRATCH" "${SPARKLE_FLAGS[@]}" --show-bin-path)"
+BIN="$(swift build -c "$CONFIG" --scratch-path "$SCRATCH" ${SPARKLE_FLAGS[@]+"${SPARKLE_FLAGS[@]}"} --show-bin-path)"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-# Sparkle's framework, as Xcode would embed it: nothing is built against the shipped copy, so no
-# headers or module maps; and no XPC services, which are for sandboxed apps (this one is not).
-ditto --norsrc --noextattr --noacl "$SPARKLE_DIR/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 FW="$APP/Contents/Frameworks/Sparkle.framework"
-for PART in Headers Modules PrivateHeaders XPCServices; do
-  rm -rf "$FW/$PART" "$FW/Versions/B/$PART"
-done
+if [[ -n "$SPARKLE_DIR" ]]; then
+  # Sparkle's framework, as Xcode would embed it: nothing is built against the shipped copy, so no
+  # headers or module maps; and no XPC services, which are for sandboxed apps (this one is not).
+  mkdir -p "$APP/Contents/Frameworks"
+  ditto --norsrc --noextattr --noacl "$SPARKLE_DIR/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+  for PART in Headers Modules PrivateHeaders XPCServices; do
+    rm -rf "$FW/$PART" "$FW/Versions/B/$PART"
+  done
 
-# Its licence asks for the notice to travel with every copy. Taken from the download itself, so
-# the text always belongs to the version inside, licences of its own bundled parts included.
-[[ -s "$SPARKLE_DIR/LICENSE" ]] || { echo "✗ no LICENSE beside Sparkle.framework in $SPARKLE_DIR"; exit 1; }
-cp "$SPARKLE_DIR/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
+  # Its licence asks for the notice to travel with every copy. Taken from the download itself, so
+  # the text always belongs to the version inside, licences of its own bundled parts included.
+  [[ -s "$SPARKLE_DIR/LICENSE" ]] || { echo "✗ no LICENSE beside Sparkle.framework in $SPARKLE_DIR"; exit 1; }
+  cp "$SPARKLE_DIR/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
+fi
 cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"
 
 cp "$BIN/PWELumenBar" "$APP/Contents/MacOS/PWELumenBar"
@@ -187,6 +200,9 @@ IDENTITY="$(security find-identity -v -p codesigning \
   | grep "Developer ID Application" | grep -v CSSMERR | head -1 \
   | sed -E 's/.*"(.*)".*/\1/' || true)"
 
+PARTS=()
+[[ -n "$SPARKLE_DIR" ]] && PARTS=("$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW")
+
 if [[ -n "$IDENTITY" ]]; then
 # The command line tool ships inside the bundle, and it has to be signed in its
 # own right — inside out, nested code first.
@@ -197,15 +213,13 @@ if [[ -n "$IDENTITY" ]]; then
 # the whole submission with three errors about that one file (no Developer ID,
 # no secure timestamp, no hardened runtime).
   # Sparkle's parts inside out, in Sparkle's documented order, then the tool, then the app.
-  for PART in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" \
-              "$APP/Contents/Resources/pwelumenctl" "$APP"; do
+  for PART in ${PARTS[@]+"${PARTS[@]}"} "$APP/Contents/Resources/pwelumenctl" "$APP"; do
     codesign --force --options runtime --timestamp --sign "$IDENTITY" "$PART" >/dev/null
   done
 else
   echo "==> no Developer ID identity found; falling back to ad-hoc"
   echo "    (every rebuild will revoke the Accessibility grant — media keys will need re-approving)"
-  for PART in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" \
-              "$APP/Contents/Resources/pwelumenctl" "$APP"; do
+  for PART in ${PARTS[@]+"${PARTS[@]}"} "$APP/Contents/Resources/pwelumenctl" "$APP"; do
     codesign --force --sign - --timestamp=none "$PART" >/dev/null 2>&1
   done
 fi
@@ -213,8 +227,10 @@ codesign --verify --deep --strict "$APP"
 
 # The app must actually link the framework it carries: a build without LUMEN_SPARKLE compiles
 # the updater to a stub, which would ship an app that silently never updates.
-otool -L "$APP/Contents/MacOS/PWELumenBar" | grep -q "@rpath/Sparkle.framework/Versions/B/Sparkle" \
-  || { echo "✗ PWELumenBar does not link Sparkle"; exit 1; }
+if [[ -n "$SPARKLE_DIR" ]]; then
+  otool -L "$APP/Contents/MacOS/PWELumenBar" | grep -q "@rpath/Sparkle.framework/Versions/B/Sparkle" \
+    || { echo "✗ PWELumenBar does not link Sparkle"; exit 1; }
+fi
 if otool -L "$APP/Contents/Resources/pwelumenctl" | grep -q Sparkle; then
   echo "✗ pwelumenctl links Sparkle; it must not (its rpath cannot reach Contents/Frameworks)"; exit 1
 fi

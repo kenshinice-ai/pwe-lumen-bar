@@ -24,13 +24,15 @@
   <img src="docs/images/guide-menu.svg" width="820" alt="PWE Lumen Bar 菜单">
 </p>
 
+**下载**：[**pwestudio.site/lumen**](https://pwestudio.site/lumen) 上有签名公证过的安装包和[使用指南](https://pwestudio.site/lumen/guide)。需要 Apple Silicon 和 macOS 26 或更新。**免费、开源（MIT 协议）**：所有功能都在，没有试用期，也不需要密钥。
+
+**自己构建**：需要 Xcode 命令行工具。
+
 ```bash
 ./scripts/build-app.sh --install
 ```
 
-这一条会构建、用钥匙串里的 Developer ID 证书签名、复制进 `/Applications` 并启动它。要打一个能发给别人的磁盘映像，用 `./scripts/package.sh --notarize`。
-
-不想自己构建的话，[**pwestudio.site/lumen**](https://pwestudio.site/lumen) 上有签名公证过的安装包和[使用指南](https://pwestudio.site/lumen/guide)。**免费、开源（MIT 协议）**：所有功能都在，没有试用期，也不需要密钥。
+这一条会构建、签名、复制进 `/Applications` 并启动它。钥匙串里有 Developer ID 证书就用它签，没有就用临时签名。单独克隆的仓库构建出来不带自动更新，其余功能一样。
 
 点菜单栏图标打开面板；**在图标上滚轮**直接调节光标所在屏的亮度，不用开面板；**右键**切换场景。
 

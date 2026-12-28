@@ -34,9 +34,9 @@ is present on *your* machine is something you can check yourself
 
 ## 1. Installing and first run
 
-```bash
-./scripts/build-app.sh --install       # build, sign, copy into /Applications and launch (builds pwelumenctl too)
-```
+Download the disk image from [pwestudio.site/lumen](https://pwestudio.site/lumen), open it,
+drag PWE Lumen Bar into Applications, and open it from there. To build it yourself instead, see
+item 8 at the end of this section.
 
 PWE Lumen Bar is an `LSUIElement` app: **no Dock icon and no window**. The only sign it
 launched is a new menu bar icon (two overlapping displays).
@@ -62,11 +62,14 @@ The first run shows this window once. To see it again later:
    first time.
 7. **Two buttons** — "Open Settings" goes straight to the settings window;
    "Get started" closes the window for good.
-8. **Build and install** — the three commands above. `build-app.sh` also places
-   `pwelumenctl` inside `PWE Lumen Bar.app/Contents/Resources/pwelumenctl`; the SwiftPM product
-   is at `.build/release/pwelumenctl` (or `debug`).
+8. **Build it yourself** — clone the repository and run
+   `./scripts/build-app.sh --install`. It builds, signs, copies the app into
+   `/Applications` and launches it, with `pwelumenctl` inside
+   `PWE Lumen Bar.app/Contents/Resources/pwelumenctl`. A clone by itself builds
+   without automatic updates; everything else is the same.
 9. **When permission is refused** — turning the key takeover on without the
-   grant opens System Settings and says what to do next in the status line.
+   grant says what is missing under the switch, with a button to the right page
+   of System Settings.
 
 ### What PWE Lumen Bar asks for, and why
 

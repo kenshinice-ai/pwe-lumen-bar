@@ -26,9 +26,7 @@ PWE Lumen Bar 是一个 macOS 菜单栏显示器控制器：**一块屏一张卡
 
 ## 1. 安装与第一次运行
 
-```bash
-./scripts/build-app.sh --install       # 构建、签名、装进 /Applications 并启动（顺带构建 pwelumenctl）
-```
+到 [pwestudio.site/lumen](https://pwestudio.site/lumen) 下载安装包，打开它，把 PWE Lumen Bar 拖进「应用程序」，再从「应用程序」里打开。想自己构建，见本节末尾第 8 条。
 
 PWE Lumen Bar 是 `LSUIElement` 应用，**不进 Dock，也没有窗口**。启动成功的唯一标志是菜单栏里多了一个图标（两块重叠的显示器）。
 
@@ -45,7 +43,7 @@ PWE Lumen Bar 是 `LSUIElement` 应用，**不进 Dock，也没有窗口**。启
 5. **接管键盘亮度/音量键** —— 默认关闭。打开它需要「辅助功能」权限，见下面的权限说明。
 6. **按屏截图** —— 第一次使用时 macOS 会请求「屏幕录制」权限。
 7. **两个按钮** —— 「打开设置」直接进设置窗口；「开始使用」关掉窗口，以后不再出现。
-8. **构建与安装** —— 上面三行命令。`build-app.sh` 同时把 `pwelumenctl` 放进 `PWE Lumen Bar.app/Contents/Resources/pwelumenctl`，SwiftPM 的产物在 `.build/release/pwelumenctl`（或 `debug`）。
+8. **自己构建** —— 克隆仓库后运行 `./scripts/build-app.sh --install`。它构建、签名、装进 `/Applications` 并启动，同时把 `pwelumenctl` 放进 `PWE Lumen Bar.app/Contents/Resources/pwelumenctl`。单独克隆的仓库构建出来不带自动更新，其余功能一样。
 9. **权限被拒时的提示** —— 打开「接管这些按键」而没有授权，PWE Lumen Bar 会打开系统设置并在状态栏写明下一步。
 
 ### PWE Lumen Bar 需要哪些权限，为什么

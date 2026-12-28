@@ -36,13 +36,15 @@ A macOS menu bar display controller. Per-display brightness, contrast, warmth, v
 
 ## Getting started
 
+**Download**: [**pwestudio.site/lumen**](https://pwestudio.site/lumen) carries a signed, notarised disk image and a [guide](https://pwestudio.site/lumen/guide). It needs Apple Silicon and macOS 26 or later. **It is free and open source, under the MIT licence**: every feature, no trial, no key.
+
+**Build it yourself**, with the Xcode command line tools:
+
 ```bash
 ./scripts/build-app.sh --install
 ```
 
-That builds, signs with the Developer ID certificate if one is in the keychain, copies the app into `/Applications` and launches it. `./scripts/package.sh --notarize` is the one that produces a disk image to send someone.
-
-If you would rather not build it, [**pwestudio.site/lumen**](https://pwestudio.site/lumen) carries a signed, notarised disk image and a [guide](https://pwestudio.site/lumen/guide). **It is free and open source, under the MIT licence**: every feature, no trial, no key.
+That builds, signs, copies the app into `/Applications` and launches it. It signs with the Developer ID certificate if one is in the keychain, and ad hoc otherwise. A clone by itself builds without automatic updates; everything else is the same.
 
 Click the display icon in the menu bar to open the panel. **Scroll on the icon** to change the brightness of whatever display the pointer is on without opening anything; **right-click** to switch presets. The interface follows the system language and can be forced to Chinese or English in Settings.
 

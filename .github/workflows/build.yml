@@ -9,12 +9,14 @@ on:
       - "Sources/**"
       - "Tests/**"
       - "Package.swift"
+      - "scripts/build-app.sh"
       - ".github/workflows/build.yml"
   pull_request:
     paths:
       - "Sources/**"
       - "Tests/**"
       - "Package.swift"
+      - "scripts/build-app.sh"
       - ".github/workflows/build.yml"
 
 permissions:
@@ -36,3 +38,6 @@ jobs:
         run: swift build
       - name: Test
         run: swift test
+      # What the README tells someone with only this repository to run.
+      - name: Package the app
+        run: ./scripts/build-app.sh
