@@ -66,22 +66,25 @@ public enum HiDPIOverride {
                                                              format: .xml, options: 0)
         else { return nil }
 
-        // The window server looks these up by hexadecimal identity.
-        let path = "/Library/Displays/Contents/Resources/Overrides/"
-            + String(format: "DisplayVendorID-%x/DisplayProductID-%x", display.vendor, display.model)
-
         return Plan(displayName: display.name,
                     vendorID: display.vendor,
                     productID: display.model,
                     logicalSizes: logical,
                     plist: data,
-                    installPath: path)
+                    installPath: installPath(vendor: display.vendor, product: display.model))
     }
 
-    /// Whether an override is already installed for this display.
+    private static let folder = "/Library/Displays/Contents/Resources/Overrides/"
+
+    /// The window server looks these up by hexadecimal identity.
+    static func installPath(vendor: UInt32, product: UInt32) -> String {
+        folder + String(format: "DisplayVendorID-%x/DisplayProductID-%x", vendor, product)
+    }
+
+    /// Whether an override is already installed for this display. By path alone: this runs for every
+    /// display each time the panel opens, and a plan has to ask the monitor for its EDID.
     public static func isInstalled(for display: DisplayInfo) -> Bool {
-        guard let plan = plan(for: display) else { return false }
-        return FileManager.default.fileExists(atPath: plan.installPath)
+        FileManager.default.fileExists(atPath: installPath(vendor: display.vendor, product: display.model))
     }
 
     public enum InstallResult {
