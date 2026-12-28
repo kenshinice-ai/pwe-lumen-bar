@@ -299,8 +299,7 @@ public final class AudioEngine {
         if let device = device(for: display), volume(of: device) != nil,
            setVolume(clamped, for: device) { return true }
         guard let ddc = DDCRegistry.shared.service(for: display) else { return false }
-        let maximum = ddc.read(.volume)?.maximum ?? 100
-        return ddc.write(.volume, value: UInt16((clamped * Double(maximum)).rounded()))
+        return ddc.write(.volume, fraction: clamped)
     }
 
     @discardableResult

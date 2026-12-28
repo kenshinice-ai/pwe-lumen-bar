@@ -120,8 +120,7 @@ public final class BrightnessEngine {
             return set(display.id, Float(clamped)) == 0
         case .ddc:
             guard let ddc = DDCRegistry.shared.service(for: display) else { return false }
-            let maximum = ddc.read(.brightness)?.maximum ?? 100
-            return ddc.write(.brightness, value: UInt16((clamped * Double(maximum)).rounded()))
+            return ddc.write(.brightness, fraction: clamped)
         case .gamma:
             return setSoftwareDim(clamped, for: display)
         case .none:
@@ -220,7 +219,6 @@ public final class BrightnessEngine {
     @discardableResult
     public func setContrast(_ value: Double, for display: DisplayInfo) -> Bool {
         guard let ddc = DDCRegistry.shared.service(for: display) else { return false }
-        let maximum = ddc.read(.contrast)?.maximum ?? 100
-        return ddc.write(.contrast, value: UInt16((min(max(value, 0), 1) * Double(maximum)).rounded()))
+        return ddc.write(.contrast, fraction: value)
     }
 }

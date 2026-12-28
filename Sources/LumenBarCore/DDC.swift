@@ -39,16 +39,33 @@ public final class DDCService {
     /// Monitors drop requests that arrive while they are still answering the
     /// previous one. A diagnostic pass fires several reads back to back, which
     /// was enough to make a Philips 27B1U3900 return nothing for brightness —
-    /// so every transaction waits for a minimum gap since the last.
+    /// so every transaction waits for a minimum gap since the end of the last. Counting from its
+    /// start gave no gap at all: one read takes longer than the gap.
     private static let minimumGap: TimeInterval = 0.03
-    private static var lastTransaction = Date.distantPast
+    private static var lastTransactionEnd = Date.distantPast
 
-    private static func settle() {
-        let elapsed = Date().timeIntervalSince(lastTransaction)
-        if elapsed < minimumGap {
-            usleep(useconds_t((minimumGap - elapsed) * 1_000_000))
+    private static func transaction<T>(_ body: () -> T) -> T {
+        queue.sync {
+            let elapsed = Date().timeIntervalSince(lastTransactionEnd)
+            // Negative when the clock was set back: then wait a whole gap, not until it catches up.
+            if elapsed < minimumGap {
+                usleep(useconds_t((minimumGap - max(elapsed, 0)) * 1_000_000))
+            }
+            defer { lastTransactionEnd = Date() }
+            return body()
         }
-        lastTransaction = Date()
+    }
+
+    /// The top of each control's range, which belongs to the monitor and does not move. Read once:
+    /// dragging a slider used to ask for it again before every step. Touched on `queue` only.
+    private var maxima: [VCP: UInt16] = [:]
+
+    /// Set a control by fraction of its range.
+    public func write(_ vcp: VCP, fraction: Double) -> Bool {
+        let known = Self.queue.sync { maxima[vcp] }
+        // Without an answer, 100 is what nearly every monitor uses. Not kept: the next read may work.
+        let maximum = known ?? read(vcp).map(\.maximum).flatMap { $0 > 0 ? $0 : nil } ?? 100
+        return write(vcp, value: UInt16((min(max(fraction, 0), 1) * Double(maximum)).rounded()))
     }
 
     private let avService: AnyObject
@@ -78,8 +95,7 @@ public final class DDCService {
         let seed = Self.destination ^ Self.source
         packet.append(Self.checksum(packet, seed: seed))
 
-        return Self.queue.sync {
-            Self.settle()
+        return Self.transaction {
             var attempt = 0
             while attempt < 4 {
                 let result = packet.withUnsafeMutableBytes { buffer in
@@ -99,8 +115,7 @@ public final class DDCService {
         guard let writeI2C = Dyn.symbol("IOAVServiceWriteI2C", as: WriteI2C.self),
               let readI2C = Dyn.symbol("IOAVServiceReadI2C", as: ReadI2C.self) else { return nil }
 
-        return Self.queue.sync {
-            Self.settle()
+        return Self.transaction {
             for _ in 0 ..< 4 {
                 // 0x82 = 0x80 | 2 payload bytes (opcode, vcp)
                 var request: [UInt8] = [0x82, 0x01, vcp.rawValue]
@@ -119,6 +134,7 @@ public final class DDCService {
                             buffer.baseAddress!, UInt32(buffer.count))
                 }
                 if got == KERN_SUCCESS, let reading = Self.parse(reply, expecting: vcp) {
+                    if reading.maximum > 0 { maxima[vcp] = reading.maximum }
                     return reading
                 }
                 usleep(30_000)
@@ -135,8 +151,7 @@ public final class DDCService {
     /// get the real block from a third-party monitor.
     public func edid() -> Data? {
         guard let readI2C = Dyn.symbol("IOAVServiceReadI2C", as: ReadI2C.self) else { return nil }
-        return Self.queue.sync {
-            Self.settle()
+        return Self.transaction {
             var block = [UInt8](repeating: 0, count: 128)
             let result = block.withUnsafeMutableBytes { buffer in
                 readI2C(avService, 0x50, 0x00, buffer.baseAddress!, 128)
@@ -165,8 +180,7 @@ public final class DDCService {
         guard let writeI2C = Dyn.symbol("IOAVServiceWriteI2C", as: WriteI2C.self),
               let readI2C = Dyn.symbol("IOAVServiceReadI2C", as: ReadI2C.self) else { return nil }
 
-        return Self.queue.sync {
-            Self.settle()
+        return Self.transaction {
             var assembled = ""
             var offset: UInt16 = 0
 
@@ -206,7 +220,7 @@ public final class DDCService {
     }
 
     /// Frame: `[dest] [0x80|len] 0xE3 offsetHi offsetLo payload…`
-    private static func parseCapabilityChunk(_ buffer: [UInt8],
+    static func parseCapabilityChunk(_ buffer: [UInt8],
                                              expecting offset: UInt16) -> ArraySlice<UInt8>? {
         for index in 1 ..< max(1, buffer.count - 4) {
             guard buffer[index] == 0xE3, buffer[index - 1] & 0x80 != 0 else { continue }
@@ -228,7 +242,7 @@ public final class DDCService {
     /// Monitors disagree about whether the buffer starts at the source address
     /// byte, so anchor on the reply opcode (0x02) plus a success result code
     /// and the VCP we asked about, rather than a fixed offset.
-    private static func parse(_ buffer: [UInt8], expecting vcp: VCP) -> VCPReading? {
+    static func parse(_ buffer: [UInt8], expecting vcp: VCP) -> VCPReading? {
         for index in 0 ..< max(0, buffer.count - 7) {
             guard buffer[index] == 0x02,          // VCP feature reply
                   buffer[index + 1] == 0x00,      // result: no error
