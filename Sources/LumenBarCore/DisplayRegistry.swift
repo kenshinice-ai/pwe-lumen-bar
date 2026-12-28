@@ -66,10 +66,15 @@ public final class DisplayRegistry {
         }
     }
 
-    /// The same display as it is now. An ID can change on any reconfiguration; identity does not.
+    /// The same display as it is now, or nil when it is gone or cannot be told from its twin.
     public func display(like info: DisplayInfo) -> DisplayInfo? {
-        let online = onlineDisplays().filter { $0.persistentKey == info.persistentKey }
-        return online.first { $0.id == info.id } ?? online.first
+        if case .found(let current) = match(info) { return current }
+        return nil
+    }
+
+    public func match(_ info: DisplayInfo) -> DisplayMatch<DisplayInfo> {
+        .find(id: info.id, key: info.persistentKey, among: onlineDisplays(),
+              id: \.id, key: \.persistentKey)
     }
 
     private func fallbackName(for id: CGDirectDisplayID) -> String {

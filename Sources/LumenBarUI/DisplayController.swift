@@ -554,6 +554,25 @@ public final class DisplayController: ObservableObject {
         refresh()
     }
 
+    /// `live`, with the reason said on the status line when there is no display to act on.
+    private func liveOrExplain(_ card: DisplayCard) -> DisplayInfo? {
+        switch live(card) {
+        case .found(let info): return info
+        case .gone: status = Self.goneMessage
+        case .ambiguous: status = Self.ambiguousMessage
+        }
+        return nil
+    }
+
+    private static var goneMessage: String {
+        L10n.t("这块屏已经不在线了", "That display is no longer attached")
+    }
+
+    private static var ambiguousMessage: String {
+        L10n.t("有两块一样的屏，分不清是哪一块。点「重新检测」再试一次。",
+               "Two identical displays are connected and this one cannot be told apart. Re-detect displays, then try again.")
+    }
+
     /// Re-resolve a card against the live registry before acting on it.
     ///
     /// A card holds the `DisplayInfo` captured when the menu was drawn, and
@@ -561,9 +580,11 @@ public final class DisplayController: ObservableObject {
     /// a mode change, a reconnect. Acting on the stale ID quietly does nothing,
     /// which is exactly how a rotation issued moments after un-mirroring
     /// vanished without an error. Identity survives; the ID does not.
-    private func live(_ card: DisplayCard) -> DisplayInfo? {
-        DisplayRegistry.shared.onlineDisplays()
-            .first { $0.persistentKey == card.info.persistentKey }
+    ///
+    /// Two identical monitors that report no serial share an identity. Then only the ID can tell
+    /// them apart, and when that has changed too the answer is "cannot tell", not the first one.
+    private func live(_ card: DisplayCard) -> DisplayMatch<DisplayInfo> {
+        DisplayRegistry.shared.match(card.info)
     }
 
     private func update(_ id: CGDirectDisplayID, _ mutate: (inout DisplayCard) -> Void) {
@@ -688,13 +709,13 @@ public final class DisplayController: ObservableObject {
         // card: an action fired from a URL can arrive before the first refresh
         // has finished reading the displays, and a stale 100% would drag every
         // screen to full brightness.
-        guard let reference = live(card),
-              let value = BrightnessEngine.shared.brightness(of: reference) else {
+        guard let reference = liveOrExplain(card) else { return }
+        guard let value = BrightnessEngine.shared.brightness(of: reference) else {
             status = L10n.t("读不到这块屏的亮度", "Cannot read that display's brightness")
             return
         }
         let others = DisplayRegistry.shared.onlineDisplays()
-            .filter { $0.persistentKey != reference.persistentKey }
+            .filter { $0.id != reference.id }
         let targets = others.filter { BrightnessEngine.shared.channel(for: $0) != .none }
         guard !targets.isEmpty else {
             status = L10n.t("没有其他可调节亮度的屏幕", "No other display has a brightness control")
@@ -859,7 +880,15 @@ public final class DisplayController: ObservableObject {
     private var unconfirmed = UnconfirmedChange<ScreenLook>()
     /// Reverts that could not run because the display was gone. A monitor showing nothing is a
     /// monitor somebody unplugs, and it comes back in the same unreadable mode.
-    private var owedReverts: [String: ScreenLook] = [:]
+    private var owedReverts: [String: (display: DisplayInfo, look: ScreenLook)] = [:]
+    /// The display the open question is about.
+    private var unconfirmedDisplay: DisplayInfo?
+
+    /// Identity, plus the ID when a twin is online, so one twin's change is not taken for the other's.
+    private func changeKey(_ info: DisplayInfo) -> String {
+        let twins = DisplayRegistry.shared.onlineDisplays().filter { $0.persistentKey == info.persistentKey }
+        return twins.count > 1 ? "\(info.persistentKey)#\(info.id)" : info.persistentKey
+    }
 
     func applyMode(_ mode: DisplayMode, for card: DisplayCard) {
         change(card, failure: L10n.t("切换失败：\(mode.pointsLabel)", "Could not switch to \(mode.pointsLabel)")) {
@@ -879,11 +908,8 @@ public final class DisplayController: ObservableObject {
     /// A mode that produces no picture would otherwise be unrecoverable from a
     /// menu bar app — the menu lives on the screen that just went dark.
     private func change(_ card: DisplayCard, failure: String, _ mutate: (inout ScreenLook) -> Void) {
-        guard let info = live(card) else {
-            status = L10n.t("这块屏已经不在线了", "That display is no longer attached")
-            return
-        }
-        let key = info.persistentKey
+        guard let info = liveOrExplain(card) else { return }
+        let key = changeKey(info)
         if unconfirmed.entry?.key == key {
             // Asked about again below, with the newer pick. The look to go back to stays.
             ConfirmRevertPanel.withdraw()
@@ -896,9 +922,10 @@ public final class DisplayController: ObservableObject {
         mutate(&target)
         guard target != current || unconfirmed.entry != nil else { return }
         let entry = unconfirmed.begin(key: key, current: current, target: target)
+        unconfirmedDisplay = info
         // From here on, not from when the dialog opens: the reconfiguration notification can
         // arrive first, and protection would undo the change.
-        awaitingConfirmation.insert(key)
+        awaitingConfirmation.insert(info.persistentKey)
 
         HardwareQueue.shared.run {
             let ok = target.apply(to: info)
@@ -911,7 +938,7 @@ public final class DisplayController: ObservableObject {
                 guard let open, open.latest != open.original else {
                     // Refused with nothing pending, or picked its way back to where it started.
                     _ = self.unconfirmed.revert()
-                    self.awaitingConfirmation.remove(key)
+                    self.awaitingConfirmation.remove(info.persistentKey)
                     return
                 }
                 self.askToKeep(open, on: info)
@@ -952,17 +979,20 @@ public final class DisplayController: ObservableObject {
     }
 
     private func revertUnconfirmed() {
-        guard let entry = unconfirmed.revert() else { return }
-        put(entry.original, backOn: entry.key)
+        guard let entry = unconfirmed.revert(), let info = unconfirmedDisplay else { return }
+        put(entry.original, backOn: info)
     }
 
-    private func put(_ look: ScreenLook, backOn key: String) {
+    private func put(_ look: ScreenLook, backOn info: DisplayInfo) {
+        let key = info.persistentKey
         HardwareQueue.shared.run {
-            let info = DisplayRegistry.shared.onlineDisplays().first { $0.persistentKey == key }
-            if let info { look.apply(to: info) }
+            let current = DisplayRegistry.shared.display(like: info)
+            if let current { look.apply(to: current) }
             DispatchQueue.main.async {
-                self.owedReverts[key] = info == nil ? look : nil
-                if self.unconfirmed.entry?.key != key { self.awaitingConfirmation.remove(key) }
+                self.owedReverts[key] = current == nil ? (info, look) : nil
+                if self.unconfirmed.entry == nil || self.unconfirmedDisplay?.persistentKey != key {
+                    self.awaitingConfirmation.remove(key)
+                }
                 self.refresh()
             }
         }
@@ -972,22 +1002,19 @@ public final class DisplayController: ObservableObject {
     /// outlive the app with nothing left to take it back. Installing an update quits the app too.
     public func revertUnconfirmedForQuit() {
         ConfirmRevertPanel.withdraw()
-        guard let entry = unconfirmed.revert() else { return }
+        guard let entry = unconfirmed.revert(), let info = unconfirmedDisplay else { return }
         HardwareQueue.shared.runAndWait(timeout: 5) {
-            guard let info = DisplayRegistry.shared.onlineDisplays()
-                .first(where: { $0.persistentKey == entry.key }) else { return }
-            entry.original.apply(to: info)
+            guard let current = DisplayRegistry.shared.display(like: info) else { return }
+            entry.original.apply(to: current)
         }
     }
 
     /// Pay back a revert that found the display gone, now that it is here again.
     private func payOwedReverts() {
-        guard !owedReverts.isEmpty else { return }
-        let online = Set(DisplayRegistry.shared.onlineDisplays().map(\.persistentKey))
-        for (key, look) in owedReverts where online.contains(key) {
+        for (key, owed) in owedReverts where DisplayRegistry.shared.display(like: owed.display) != nil {
             owedReverts[key] = nil
             awaitingConfirmation.insert(key)
-            put(look, backOn: key)
+            put(owed.look, backOn: owed.display)
         }
     }
 
@@ -1134,9 +1161,11 @@ public final class DisplayController: ObservableObject {
     /// at a screen that just went dark, so the result is offered for keeping on
     /// the display that remains — and reverts by itself if nobody answers.
     func turnOff(_ card: DisplayCard) {
-        guard let info = live(card) else {
-            notes[card.info.persistentKey] = L10n.t("这块屏已经不在线了", "That display is no longer attached")
-            return
+        let info: DisplayInfo
+        switch live(card) {
+        case .found(let current): info = current
+        case .gone: notes[card.info.persistentKey] = Self.goneMessage; return
+        case .ambiguous: notes[card.info.persistentKey] = Self.ambiguousMessage; return
         }
         let key = info.persistentKey
         guard !turningOff.contains(key) else { return }
@@ -1430,8 +1459,8 @@ public final class DisplayController: ObservableObject {
 
     func place(_ card: DisplayCard, _ edge: ArrangementEdge) {
         let online = DisplayRegistry.shared.onlineDisplays()
-        guard let info = online.first(where: { $0.persistentKey == card.info.persistentKey }),
-              let anchor = online.first(where: { $0.isMain && $0.id != info.id })
+        guard let info = liveOrExplain(card) else { return }
+        guard let anchor = online.first(where: { $0.isMain && $0.id != info.id })
                 ?? online.first(where: { $0.id != info.id }) else {
             status = L10n.t("只有一块屏，无法排列", "Only one display — nothing to arrange against")
             return
@@ -1510,10 +1539,7 @@ public final class DisplayController: ObservableObject {
     // MARK: - Power and arrangement
 
     func setAsMain(_ card: DisplayCard) {
-        guard let info = live(card) else {
-            status = L10n.t("这块屏已经不在线了", "That display is no longer attached")
-            return
-        }
+        guard let info = liveOrExplain(card) else { return }
         HardwareQueue.shared.run {
             let ok = PowerEngine.setAsMain(info)
             DispatchQueue.main.async {
@@ -1552,10 +1578,7 @@ public final class DisplayController: ObservableObject {
     }
 
     func toggleMirror(_ card: DisplayCard) {
-        guard let liveInfo = live(card) else {
-            status = L10n.t("这块屏已经不在线了", "That display is no longer attached")
-            return
-        }
+        guard let liveInfo = liveOrExplain(card) else { return }
         let target: CGDirectDisplayID? = liveInfo.isMirrored
             ? nil
             : cards.first { $0.info.isMain && $0.id != card.id }?.id
