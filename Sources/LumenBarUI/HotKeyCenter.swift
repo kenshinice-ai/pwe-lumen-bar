@@ -106,25 +106,57 @@ final class HotKeyCenter {
         return decoded
     }
 
-    /// Rebind one action. Registration is redone immediately so a combination
-    /// another app already owns is reported now rather than silently ignored.
+    enum RebindResult: Equatable {
+        case ok
+        /// One of our own shortcuts already has it.
+        case usedBy(Action)
+        /// The system refused it, which almost always means another app has it.
+        case taken
+    }
+
+    /// Rebind one action, or with nil put its default back. Registration is redone immediately so a
+    /// combination that cannot work is reported now, and is not kept: the old one goes on working.
     @discardableResult
-    func rebind(_ action: Action, to binding: KeyBinding?) -> Bool {
-        var bindings = Self.storedBindings()
-        if let binding {
-            bindings[action.rawValue] = binding
-        } else {
-            bindings.removeValue(forKey: action.rawValue)
+    func rebind(_ action: Action, to binding: KeyBinding?) -> RebindResult {
+        if let binding, let other = Self.owner(of: binding, besides: action) { return .usedBy(other) }
+        let previous = Self.storedBindings()[action.rawValue]
+        store(binding, for: action)
+        guard eventHandler != nil else { return .ok }
+        reinstall()
+        // Report on the binding that was actually edited. Counting every
+        // registration blamed this combination for a conflict somewhere else.
+        guard binding != nil, failedActions.contains(action.rawValue) else { return .ok }
+        store(previous, for: action)
+        reinstall()
+        return .taken
+    }
+
+    /// The other action these keys belong to, if any.
+    static func owner(of binding: KeyBinding, besides action: Action) -> Action? {
+        Action.allCases.first {
+            $0 != action && $0.binding.keyCode == binding.keyCode && $0.binding.modifiers == binding.modifiers
         }
+    }
+
+    private func store(_ binding: KeyBinding?, for action: Action) {
+        var bindings = Self.storedBindings()
+        bindings[action.rawValue] = binding
         if let data = try? JSONEncoder().encode(bindings) {
             Defaults.shared.set(data, forKey: Self.bindingsKey)
         }
-        guard eventHandler != nil else { return true }
+    }
+
+    /// While a combination is being recorded. A registered one never reaches the recorder: it would
+    /// switch a display off instead.
+    func suspend() { uninstall() }
+
+    func resume() {
+        if Self.isEnabledInDefaults, perform != nil { install() }
+    }
+
+    private func reinstall() {
         uninstall()
         install()
-        // Report on the binding that was actually edited. Counting every
-        // registration blamed this combination for a conflict somewhere else.
-        return failedActions.contains(action.rawValue) == false
     }
 
     /// The step one press moves a slider. Small enough to be precise, large

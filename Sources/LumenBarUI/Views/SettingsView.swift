@@ -298,6 +298,7 @@ struct SettingsView: View {
         stopRecording()
         recording = action
         conflictWarning = nil
+        HotKeyCenter.shared.suspend()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.keyCode == UInt16(kVK_Escape) {
                 stopRecording()
@@ -312,12 +313,17 @@ struct SettingsView: View {
             let binding = KeyBinding(keyCode: UInt32(event.keyCode),
                                      modifiers: carbonModifiers(flags),
                                      label: describe(event, flags: flags))
-            let ok = HotKeyCenter.shared.rebind(action, to: binding)
-            if !ok {
-                conflictWarning = L10n.t("这个组合被别的程序占用了，换一个。",
-                                         "Another app already owns that combination — try a different one.")
-            }
+            // Back on first, so the new combination is tried out for real.
             stopRecording()
+            switch HotKeyCenter.shared.rebind(action, to: binding) {
+            case .ok: break
+            case .usedBy(let other):
+                conflictWarning = L10n.t("\(binding.label) 已经给「\(other.describe)」用了，换一个。",
+                                         "\(binding.label) is already “\(other.describe)”. Try a different one.")
+            case .taken:
+                conflictWarning = L10n.t("\(binding.label) 被别的程序占用了，没有改。换一个试试。",
+                                         "Another app already owns \(binding.label), so nothing was changed. Try a different one.")
+            }
             refreshLabels()
             return nil
         }
@@ -327,6 +333,7 @@ struct SettingsView: View {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         recording = nil
+        HotKeyCenter.shared.resume()
     }
 
     private func carbonModifiers(_ flags: NSEvent.ModifierFlags) -> UInt32 {

@@ -90,8 +90,8 @@ struct DisplayCardView: View {
         HStack(spacing: 8) {
             quickButton(icon: "camera.fill",
                         title: L10n.t("截图", "Capture"),
-                        help: L10n.t("截取这块屏并存到桌面。\(shortcutHint("⌃⌥S"))",
-                                     "Capture this display to the desktop. \(shortcutHint("⌃⌥S"))")) {
+                        help: L10n.t("截取这块屏并存到桌面。\(shortcutHint(.capture))",
+                                     "Capture this display to the desktop. \(shortcutHint(.capture))")) {
                 controller.captureToFile(card)
             }
 
@@ -104,8 +104,8 @@ struct DisplayCardView: View {
                             : card.isAsleep ? L10n.t("点亮", "Turn on") : L10n.t("熄屏", "Turn off"),
                         help: card.isAsleep
                             ? L10n.t("重新点亮这块屏", "Bring this display back")
-                            : L10n.t("把这块屏移出桌面，画面熄灭，随时可以点亮回来，其余屏幕不受影响。\(shortcutHint("⌃⌥P"))",
-                                     "Takes this display off the desktop so it goes dark — always reversible, and the others are untouched. \(shortcutHint("⌃⌥P"))"),
+                            : L10n.t("把这块屏移出桌面，画面熄灭，随时可以点亮回来，其余屏幕不受影响。\(shortcutHint(.sleepDisplay))",
+                                     "Takes this display off the desktop so it goes dark — always reversible, and the others are untouched. \(shortcutHint(.sleepDisplay))"),
                         tint: card.isAsleep ? .green : nil) {
                 controller.toggleSleep(card)
             }
@@ -157,8 +157,9 @@ struct DisplayCardView: View {
     /// Only advertise a key combination when it is actually registered.
     /// Promising ⌃⌥S while global shortcuts are switched off sends the user
     /// hunting for a bug that is really a preference.
-    private func shortcutHint(_ combination: String) -> String {
-        controller.shortcutsEnabled
+    private func shortcutHint(_ action: HotKeyCenter.Action) -> String {
+        let combination = action.shortcutLabel
+        return controller.shortcutsEnabled
             ? L10n.t("快捷键 \(combination)", "Shortcut \(combination)")
             : L10n.t("在设置里打开全局快捷键后可用 \(combination)",
                      "Turn global shortcuts on in Settings to use \(combination)")
