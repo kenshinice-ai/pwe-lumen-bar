@@ -1673,22 +1673,28 @@ public final class DisplayController: ObservableObject {
         guard let before = beforePreset else { return }
         beforePreset = nil
         HardwareQueue.shared.run {
-            Self.restoreLooks(before)
+            let gone = Self.restoreLooks(before)
             DispatchQueue.main.async {
+                // Unplugged with the question open: put back when it returns, like any other change.
+                for display in gone { self.owedReverts[display.persistentKey] = (display, ScreenLook(display)) }
                 self.awaitingConfirmation.subtract(before.map(\.persistentKey))
                 self.refresh()
             }
         }
     }
 
-    private nonisolated static func restoreLooks(_ before: [DisplayInfo]) {
+    /// Returns the displays that were not there to be put back.
+    @discardableResult
+    private nonisolated static func restoreLooks(_ before: [DisplayInfo]) -> [DisplayInfo] {
         var origins: [CGDirectDisplayID: CGPoint] = [:]
+        var gone: [DisplayInfo] = []
         for old in before {
-            guard let current = DisplayRegistry.shared.display(like: old) else { continue }
+            guard let current = DisplayRegistry.shared.display(like: old) else { gone.append(old); continue }
             ScreenLook(old).apply(to: current)
             origins[current.id] = old.bounds.origin
         }
         if !origins.isEmpty { ArrangementEngine.applyOrigins(origins) }
+        return gone
     }
 
     private static func describe(_ outcome: PresetStore.Outcome, of preset: Preset) -> String {
