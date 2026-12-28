@@ -1,10 +1,17 @@
 # Third-party notices
 
-**PWE Lumen Bar bundles no third-party code.** The package has no dependencies
-(`Package.swift` declares none), nothing is vendored, and no font, image or
-library from anyone else ships inside the app.
+**The released app contains one third-party component: Sparkle**, from 1.2.2 on.
+It checks for, downloads and installs new versions.
 
-What it uses instead:
+| Component | Where it is | Licence |
+|---|---|---|
+| [Sparkle](https://sparkle-project.org) | `Contents/Frameworks/Sparkle.framework` | MIT, with the licences of the parts it bundles. Full text: `Contents/Resources/Sparkle-LICENSE.txt` in the app, `Third-party licences` in the disk image |
+
+The source in this repository contains no third-party code: `Package.swift`
+declares no dependencies, nothing is vendored, and no font, image or library
+from anyone else is in it. Sparkle is downloaded when the app is built.
+
+What it uses from the system:
 
 | Source | What for |
 |---|---|

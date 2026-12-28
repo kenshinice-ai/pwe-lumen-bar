@@ -186,6 +186,13 @@ ln -s /Applications "$STAGE/Applications"
 # their own.
 cp scripts/read-me-first.txt "$STAGE/Read Me First.txt"
 cp LICENSE "$STAGE/LICENSE.txt"
+# LICENSE points at these two, so they have to be beside it.
+mkdir "$STAGE/Third-party licences"
+cp THIRD-PARTY-NOTICES.md "$STAGE/Third-party licences/THIRD-PARTY-NOTICES.md"
+cp "$APP/Contents/Resources/Sparkle-LICENSE.txt" "$STAGE/Third-party licences/Sparkle-LICENSE.txt"
+grep -q "Sparkle" "$STAGE/Third-party licences/THIRD-PARTY-NOTICES.md" \
+  && [[ -s "$STAGE/Third-party licences/Sparkle-LICENSE.txt" ]] \
+  || { echo "✗ the image would ship Sparkle without its licence — not packaging"; exit 1; }
 
 hdiutil create \
   -volname "$APP_NAME" \

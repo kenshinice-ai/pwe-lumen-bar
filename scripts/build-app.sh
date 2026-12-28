@@ -112,6 +112,12 @@ for PART in Headers Modules PrivateHeaders XPCServices; do
   rm -rf "$FW/$PART" "$FW/Versions/B/$PART"
 done
 
+# Its licence asks for the notice to travel with every copy. Taken from the download itself, so
+# the text always belongs to the version inside, licences of its own bundled parts included.
+[[ -s "$SPARKLE_DIR/LICENSE" ]] || { echo "✗ no LICENSE beside Sparkle.framework in $SPARKLE_DIR"; exit 1; }
+cp "$SPARKLE_DIR/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
+cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"
+
 cp "$BIN/PWELumenBar" "$APP/Contents/MacOS/PWELumenBar"
 cp "$BIN/pwelumenctl" "$APP/Contents/Resources/pwelumenctl"
 
