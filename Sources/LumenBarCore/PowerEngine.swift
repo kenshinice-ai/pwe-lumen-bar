@@ -23,6 +23,8 @@ public enum PowerEngine {
         case refusedLastDisplay
         /// Another display is online, but its backlight was cut over DDC.
         case refusedNoLitDisplay(darkName: String)
+        /// What would be left is an AirPlay or virtual display, which is no picture to rely on.
+        case refusedOnlyVirtual(name: String)
         case unsupported
         case failed(CGError)
 
@@ -36,6 +38,9 @@ public enum PowerEngine {
             case .refusedNoLitDisplay(let darkName):
                 return L10n.t("\(darkName) 的背光是用 DDC 关掉的，熄掉这块屏就没有亮着的屏了。先动一下鼠标或按一个键唤醒它，再试一次。",
                               "\(darkName)'s backlight was cut over DDC, so turning this display off would leave nothing lit. Wake it with the mouse or a key, then try again.")
+            case .refusedOnlyVirtual(let name):
+                return L10n.t("剩下的只有 \(name)，它是虚拟屏或 AirPlay 屏，随时可能消失。先接一块真的显示器，再熄这块屏。",
+                              "Only \(name) would be left, and it is a virtual or AirPlay display that can vanish at any moment. Connect a real monitor before turning this one off.")
             case .unsupported:
                 return L10n.t("这台机器不支持软断开", "This Mac does not support soft disconnect")
             case .failed(let error):
@@ -76,6 +81,7 @@ public enum PowerEngine {
                 // than the risk it covers.
                 darkenedByDDC.removeAll()
                 return .refusedNoLitDisplay(darkName: name)
+            case .onlyVirtual(let name): return .refusedOnlyVirtual(name: name)
             }
         }
         let result = setEnabled(enabled, id: display.id)
@@ -189,6 +195,7 @@ public enum PowerEngine {
         case lit
         case none
         case onlyDark(name: String)
+        case onlyVirtual(name: String)
     }
 
     /// `display` as the rules here see it, including whether its backlight was cut over DDC.
@@ -197,11 +204,14 @@ public enum PowerEngine {
     }
 
     /// A mirror follows its source and cannot be relied on to stay; a display
-    /// whose backlight was cut over DDC is present and dark. Neither counts.
+    /// whose backlight was cut over DDC is present and dark; a virtual or AirPlay display can
+    /// vanish or show nothing. None of them counts.
     public static func assessRemaining(_ displays: [RemainingDisplay]) -> Remaining {
         let independent = displays.filter { !$0.isMirror }
-        if independent.contains(where: { !$0.isDark }) { return .lit }
-        if let dark = independent.first(where: \.isDark) { return .onlyDark(name: dark.name) }
+        if independent.contains(where: \.givesPicture) { return .lit }
+        // A dark monitor before a virtual display: that refusal is said once and then lifted.
+        if let dark = independent.first(where: { $0.isPhysical && $0.isDark }) { return .onlyDark(name: dark.name) }
+        if let virtual = independent.first(where: { !$0.isPhysical }) { return .onlyVirtual(name: virtual.name) }
         return .none
     }
 
@@ -237,6 +247,7 @@ public enum PowerEngine {
         case slept(SleepMethod)
         case refusedLastDisplay
         case refusedNoLitDisplay(darkName: String)
+        case refusedOnlyVirtual(name: String)
         case failed
 
         public var message: String {
@@ -250,6 +261,8 @@ public enum PowerEngine {
                               "This is the only display in use — turning it off would leave no picture")
             case .refusedNoLitDisplay(let darkName):
                 return DisconnectResult.refusedNoLitDisplay(darkName: darkName).message
+            case .refusedOnlyVirtual(let name):
+                return DisconnectResult.refusedOnlyVirtual(name: name).message
             case .failed:
                 return L10n.t("关闭失败", "Could not turn the display off")
             }
@@ -273,6 +286,7 @@ public enum PowerEngine {
         case .ok: return .slept(.softDisconnect)
         case .refusedLastDisplay: return .refusedLastDisplay
         case .refusedNoLitDisplay(let name): return .refusedNoLitDisplay(darkName: name)
+        case .refusedOnlyVirtual(let name): return .refusedOnlyVirtual(name: name)
         case .unsupported, .failed: return .failed
         }
     }

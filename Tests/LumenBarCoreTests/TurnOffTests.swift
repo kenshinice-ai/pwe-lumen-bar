@@ -7,8 +7,9 @@ import Testing
 
 @Suite("A display may be switched off only if a lit one remains")
 struct RemainingDisplayTests {
-    private func display(_ name: String, mirror: Bool = false, dark: Bool = false) -> PowerEngine.RemainingDisplay {
-        .init(isMirror: mirror, isDark: dark, name: name)
+    private func display(_ name: String, mirror: Bool = false, dark: Bool = false,
+                         physical: Bool = true) -> PowerEngine.RemainingDisplay {
+        .init(isMirror: mirror, isDark: dark, isPhysical: physical, name: name)
     }
 
     @Test func anotherLitDisplayAllowsIt() {
@@ -27,6 +28,20 @@ struct RemainingDisplayTests {
     @Test func aDarkDisplayIsNamed() {
         // Online but with its backlight cut over DDC: present, and showing nothing.
         #expect(PowerEngine.assessRemaining([display("Philips", dark: true)]) == .onlyDark(name: "Philips"))
+    }
+
+    @Test func onlyAVirtualDisplayLeftIsNamed() {
+        #expect(PowerEngine.assessRemaining([display("iPad", physical: false)]) == .onlyVirtual(name: "iPad"))
+    }
+
+    @Test func aVirtualDisplayBesideARealOneIsFine() {
+        let remaining = [display("iPad", physical: false), display("Studio Display")]
+        #expect(PowerEngine.assessRemaining(remaining) == .lit)
+    }
+
+    @Test func aDarkMonitorIsNamedBeforeAVirtualDisplay() {
+        let remaining = [display("iPad", physical: false), display("Philips", dark: true)]
+        #expect(PowerEngine.assessRemaining(remaining) == .onlyDark(name: "Philips"))
     }
 
     @Test func oneLitAmongDarkIsEnough() {
