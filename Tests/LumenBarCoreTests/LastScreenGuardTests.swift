@@ -70,3 +70,34 @@ struct RestoreBackoffTests {
         #expect(backoff.nextDelay(online: []) == 0)
     }
 }
+
+@Suite("The automatic rule acts when an external display arrives, not after every refresh")
+struct AutoCollapseRuleTests {
+    private func ask(_ rule: inout AutoCollapseRule, on: Bool, builtIn: Bool, external: Bool) -> Bool {
+        rule.shouldCollapse(isOn: on, builtInIsOnline: builtIn, hasExternalPicture: external)
+    }
+
+    @Test func collapsesWhenAnExternalPictureIsThere() {
+        var rule = AutoCollapseRule()
+        #expect(ask(&rule, on: true, builtIn: true, external: true))
+        #expect(!ask(&rule, on: true, builtIn: true, external: false))
+        #expect(!ask(&rule, on: false, builtIn: true, external: true))
+        #expect(!ask(&rule, on: true, builtIn: false, external: true))
+    }
+
+    @Test func turningItBackOnByHandCountsUntilTheMonitorIsReconnected() {
+        var rule = AutoCollapseRule()
+        rule.turnedBackOnByHand()
+        #expect(!ask(&rule, on: true, builtIn: true, external: true))
+        #expect(!ask(&rule, on: true, builtIn: true, external: true))
+        #expect(!ask(&rule, on: true, builtIn: true, external: false))
+        #expect(ask(&rule, on: true, builtIn: true, external: true))
+    }
+
+    @Test func switchingTheRuleOffAndOnStartsOver() {
+        var rule = AutoCollapseRule()
+        rule.turnedBackOnByHand()
+        _ = ask(&rule, on: false, builtIn: true, external: true)
+        #expect(ask(&rule, on: true, builtIn: true, external: true))
+    }
+}

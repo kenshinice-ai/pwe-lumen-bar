@@ -23,6 +23,26 @@ public enum LastScreenGuard {
     }
 }
 
+/// "Put the built-in panel away when an external display connects."
+///
+/// The rule acts when an external picture arrives, not whenever one happens to be there.
+/// Otherwise turning the panel back on by hand is undone a moment later.
+public struct AutoCollapseRule: Sendable {
+    /// The panel was turned back on by hand, so the rule waits for the next external display.
+    public private(set) var isPaused = false
+
+    public init() {}
+
+    public mutating func turnedBackOnByHand() { isPaused = true }
+
+    /// Whether to put the built-in panel away now. Called with every change of displays, because
+    /// "no external picture" is what ends a pause.
+    public mutating func shouldCollapse(isOn: Bool, builtInIsOnline: Bool, hasExternalPicture: Bool) -> Bool {
+        if !hasExternalPicture || !isOn { isPaused = false }
+        return isOn && builtInIsOnline && hasExternalPicture && !isPaused
+    }
+}
+
 /// When to try again after a display did not come back.
 ///
 /// Every attempt is itself a display reconfiguration, and a reconfiguration asks this question

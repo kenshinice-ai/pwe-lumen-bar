@@ -488,20 +488,30 @@ public final class DisplayController: ObservableObject {
         }
     }
 
+    private var autoCollapse = AutoCollapseRule()
+    /// The line saying the rule is paused, kept so that only that line is cleared when it ends.
+    private var pausedNote: String?
+
     /// Clamshell-style behaviour without the clamshell: when an external display shows up, take
     /// the built-in panel off the desktop. Opt-in. Bringing it back when the last external one
     /// leaves is `keepAPicture`'s job, for this rule and for everything else.
     private func applyAutoDisconnect(among displays: [DisplayInfo]) {
-        guard autoDisconnectBuiltIn else { return }
         // "An external display" here means one that gives a picture. This rule has no 15-second
         // confirmation behind it, so a virtual or AirPlay display must not set it off.
         let hasExternalPicture = displays.contains {
             !$0.isBuiltin && PowerEngine.remaining($0).givesPicture
         }
         let builtIn = displays.first(where: \.isBuiltin)
+        let collapse = autoCollapse.shouldCollapse(isOn: autoDisconnectBuiltIn,
+                                                   builtInIsOnline: builtIn != nil,
+                                                   hasExternalPicture: hasExternalPicture)
+        if !autoCollapse.isPaused, let pausedNote, notes["builtin"] == pausedNote {
+            notes["builtin"] = nil
+            self.pausedNote = nil
+        }
         let autoRecord = offRecords.first { $0.reason == .automatic }
 
-        if hasExternalPicture, let builtIn, autoRecord == nil {
+        if collapse, let builtIn, autoRecord == nil {
             let slot = cards.firstIndex { $0.id == builtIn.id } ?? 0
             if case .ok = PowerEngine.setEnabled(false, display: builtIn) {
                 record(builtIn, reason: .automatic, slot: slot, among: displays)
@@ -1121,6 +1131,9 @@ public final class DisplayController: ObservableObject {
 
     func turnOn(_ record: OffRecord) {
         guard !turningOff.contains(record.key) else { return }
+        // Before the display comes back: the refresh that follows is what the rule reacts to.
+        let pausesRule = autoDisconnectBuiltIn && record.key == "builtin"
+        if pausesRule { autoCollapse.turnedBackOnByHand() }
         turningOff.insert(record.key)
         notes[record.key] = nil
         HardwareQueue.shared.run {
@@ -1132,6 +1145,12 @@ public final class DisplayController: ObservableObject {
                     OffDisplayStore.shared.remove(record)
                     self.offRecords.removeAll { $0.id == record.id }
                     if record.key == "builtin" { self.offersAutoCollapse = false }
+                    if pausesRule {
+                        let note = L10n.t("这次先不收起。拔掉外接屏再接上，会重新自动收起。",
+                                          "Staying on for now. It is put away again the next time an external display connects.")
+                        self.pausedNote = note
+                        self.notes[record.key] = note
+                    }
                 } else {
                     // Keep the record: it is still the only way back. Say why it
                     // did not work, on the row, where the button was pressed.
