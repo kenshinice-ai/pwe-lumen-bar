@@ -413,10 +413,8 @@ case "off", "disconnect":
     let online = DisplayRegistry.shared.onlineDisplays()
     let outcome = PowerEngine.sleepDisplay(display)
     if case .slept = outcome {
-        OffDisplayStore.shared.add(OffRecord(
-            key: display.persistentKey, displayID: display.id, name: display.name,
-            reason: .commandLine, slot: online.count,
-            keyWasShared: online.filter { $0.persistentKey == display.persistentKey }.count > 1))
+        OffDisplayStore.shared.add(OffDisplayStore.record(for: display, among: online,
+                                                          reason: .commandLine, slot: online.count))
     }
     print(outcome.message)
 

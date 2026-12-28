@@ -213,6 +213,13 @@ public final class DisplayController: ObservableObject {
             .debounce(for: .milliseconds(400), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.handleReconfiguration() }
             .store(in: &cancellables)
+        // Opening the lid with the monitor unplugged is the moment there may be nothing to look at.
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            NSWorkspace.shared.notificationCenter.publisher(for: name)
+                .receive(on: RunLoop.main)
+                .sink { [weak self] _ in self?.displaysWoke() }
+                .store(in: &cancellables)
+        }
         // Switching to AirPods mid-session must not leave the menu claiming a
         // monitor's slider is what you are hearing.
         AudioEngine.shared.startWatchingDefaultOutput()
@@ -221,6 +228,7 @@ public final class DisplayController: ObservableObject {
             .sink { [weak self] _ in self?.refreshAudioRouting() }
             .store(in: &cancellables)
         refresh()
+        keepAPicture()
         colorProfiles = ColorEngine.installedDisplayProfiles()
         if HotKeyCenter.isEnabledInDefaults { applyShortcutSetting(true) }
         // Without this the Settings toggle reads ON after a relaunch while no
@@ -399,11 +407,90 @@ public final class DisplayController: ObservableObject {
         }
     }
 
-    /// Clamshell-style behaviour without the clamshell: when an external display
-    /// shows up, take the built-in panel off the desktop, and put it back when the
-    /// last external one leaves. Opt-in, and it only ever undoes what it did
-    /// itself — the record's reason says which ones those are, and because the
-    /// record is persisted, that still holds after a relaunch.
+    // MARK: - Never leave the Mac without a picture
+
+    private var backoff = RestoreBackoff()
+    private var nextRestore: DispatchWorkItem?
+    private var isRestoring = false
+    /// Right after waking, a monitor can take a moment to come back online. Acting inside that
+    /// moment would light a panel its owner had switched off for good reason.
+    private var settlingUntil = Date.distantPast
+    private static let settleAfterWake: TimeInterval = 2
+
+    private var screensWereAsleep = false
+
+    private func displaysWoke() {
+        screensWereAsleep = false
+        settlingUntil = Date().addingTimeInterval(Self.settleAfterWake)
+        backoff.reset()
+        keepAPicture()
+    }
+
+    /// If no lit, physical screen is left, bring back the ones this app switched off — whoever
+    /// switched them off. Cheap when there is nothing to do, so it is called on every
+    /// reconfiguration, on wake and at launch.
+    private func keepAPicture() {
+        guard !isRestoring else { return }
+        let displays = DisplayRegistry.shared.onlineDisplays()
+        guard !displaysToRestore(among: displays).isEmpty else {
+            nextRestore?.cancel()
+            nextRestore = nil
+            backoff.reset()
+            return
+        }
+        let online = Set(displays.map(\.id))
+        // A try is already waiting and nothing has changed: let it come round.
+        if nextRestore != nil, backoff.isWaiting(online: online) { return }
+        nextRestore?.cancel()
+        let delay = max(backoff.nextDelay(online: online), settlingUntil.timeIntervalSinceNow, 0.01)
+        let work = DispatchWorkItem { [weak self] in self?.restoreNow() }
+        nextRestore = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func displaysToRestore(among displays: [DisplayInfo]) -> [OffRecord] {
+        LastScreenGuard.recordsToRestore(online: displays.map { PowerEngine.remaining($0) },
+                                         off: OffDisplayStore.shared.reconcile(active: displays))
+    }
+
+    private func restoreNow() {
+        nextRestore = nil
+        // Asked again: the monitor may have come back while this was waiting.
+        let records = displaysToRestore(among: DisplayRegistry.shared.onlineDisplays())
+        guard !records.isEmpty else { return keepAPicture() }
+        // A display cannot come back while the screens are asleep. The first try after that waits
+        // like one asked for by the wake notification, in case this timer beat it.
+        guard !PowerEngine.displaysAreAsleep else {
+            screensWereAsleep = true
+            return keepAPicture()
+        }
+        guard !screensWereAsleep else { return displaysWoke() }
+        isRestoring = true
+        Log.info("no lit display left, bringing back \(records.map(\.name).joined(separator: ", "))")
+        HardwareQueue.shared.run {
+            let back = records.filter { PowerEngine.turnBackOn($0) }
+            DispatchQueue.main.async {
+                self.isRestoring = false
+                for record in back {
+                    OffDisplayStore.shared.remove(record)
+                    self.offRecords.removeAll { $0.id == record.id }
+                    self.notes[record.key] = nil
+                }
+                if !back.isEmpty {
+                    let names = back.map(\.name).joined(separator: L10n.t("、", ", "))
+                    self.status = L10n.t("没有别的屏亮着了，已点亮 \(names)",
+                                         "No other display was lit, so \(names) was turned back on")
+                    if back.contains(where: { $0.key == "builtin" }) { self.offersAutoCollapse = false }
+                    self.refresh()
+                }
+                self.keepAPicture()
+            }
+        }
+    }
+
+    /// Clamshell-style behaviour without the clamshell: when an external display shows up, take
+    /// the built-in panel off the desktop. Opt-in. Bringing it back when the last external one
+    /// leaves is `keepAPicture`'s job, for this rule and for everything else.
     private func applyAutoDisconnect(among displays: [DisplayInfo]) {
         guard autoDisconnectBuiltIn else { return }
         // "An external display" here means one that gives a picture. This rule has no 15-second
@@ -421,10 +508,6 @@ public final class DisplayController: ObservableObject {
                 status = L10n.t("检测到外接屏，已收起内建屏",
                                 "External display detected — the built-in panel was put away")
             }
-        } else if !hasExternalPicture, let autoRecord {
-            // Through the same path as the button, so the record goes only once
-            // the panel is seen to be back.
-            turnOn(autoRecord)
         }
     }
 
@@ -456,6 +539,7 @@ public final class DisplayController: ObservableObject {
         BrightnessEngine.shared.invalidate()
         // Gamma tables are wiped by any mode change; put software dimming back.
         HardwareQueue.shared.run { BrightnessEngine.shared.reapplySoftwareDimming() }
+        keepAPicture()
         refresh()
     }
 
@@ -1028,9 +1112,7 @@ public final class DisplayController: ObservableObject {
     @discardableResult
     private func record(_ info: DisplayInfo, reason: OffRecord.Reason, slot: Int,
                         among displays: [DisplayInfo]) -> OffRecord {
-        let shared = displays.filter { $0.persistentKey == info.persistentKey }.count > 1
-        let record = OffRecord(key: info.persistentKey, displayID: info.id, name: info.name,
-                               reason: reason, slot: slot, keyWasShared: shared)
+        let record = OffDisplayStore.record(for: info, among: displays, reason: reason, slot: slot)
         OffDisplayStore.shared.add(record)
         offRecords.removeAll { $0.displayID == record.displayID }
         offRecords.append(record)
@@ -1372,6 +1454,8 @@ public final class DisplayController: ObservableObject {
         HardwareQueue.shared.run {
             let ok = PowerEngine.setDDCPower(.off, display: info)
             DispatchQueue.main.async {
+                // It may have been the only lit one while others are switched off.
+                self.keepAPicture()
                 self.status = ok
                     ? L10n.t("已给 \(info.name) 断电。如果它没有回来，按它的电源键。",
                              "\(info.name) is powered off. If it does not come back, press its power button.")

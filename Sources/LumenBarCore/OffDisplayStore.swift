@@ -32,18 +32,22 @@ public struct OffRecord: Codable, Equatable, Identifiable, Sendable {
     /// off — two identical monitors that report no serial number. The identity
     /// cannot then tell them apart, so only the display ID may retire the record.
     public var keyWasShared: Bool
+    /// Nothing but a virtual or AirPlay display was left when this one went off, so the person
+    /// chose that as their picture. Optional: records written by older versions do not have it.
+    public var leftOnlyVirtual: Bool?
     public var date: Date
 
     public var id: String { "\(key)#\(displayID)" }
 
     public init(key: String, displayID: CGDirectDisplayID, name: String, reason: Reason,
-                slot: Int, keyWasShared: Bool, date: Date = Date()) {
+                slot: Int, keyWasShared: Bool, leftOnlyVirtual: Bool? = nil, date: Date = Date()) {
         self.key = key
         self.displayID = displayID
         self.name = name
         self.reason = reason
         self.slot = slot
         self.keyWasShared = keyWasShared
+        self.leftOnlyVirtual = leftOnlyVirtual
         self.date = date
     }
 }
@@ -113,6 +117,16 @@ public final class OffDisplayStore: @unchecked Sendable {
             if back { stale.append(record) } else { stillOff.append(record) }
         }
         return (stillOff, stale)
+    }
+
+    /// The record for a display going off now, given everything that is online with it.
+    public static func record(for display: DisplayInfo, among online: [DisplayInfo],
+                              reason: OffRecord.Reason, slot: Int) -> OffRecord {
+        let others = online.filter { $0.id != display.id }
+        return OffRecord(key: display.persistentKey, displayID: display.id, name: display.name,
+                         reason: reason, slot: slot,
+                         keyWasShared: others.contains { $0.persistentKey == display.persistentKey },
+                         leftOnlyVirtual: !others.contains { PowerEngine.remaining($0).givesPicture })
     }
 
     // MARK: - Storage
