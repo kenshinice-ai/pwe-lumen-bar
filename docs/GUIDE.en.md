@@ -192,10 +192,10 @@ draw a slider that cannot move:
 2. **Colour profile / Position / Screenshot** — switch installed ICC profiles
    (with "restore the factory profile"); place this display left/right/above/
    below the main one; capture it to the desktop or the clipboard.
-3. **Two kinds of "off", and the difference matters** —
-   - `Remove from the desktop (the display stays powered)`: a soft disconnect,
-     **always reversible**. This is what the card's "Sleep" button does.
-   - `Power the display down (may need its physical button)`: a DDC power
+3. **Cut monitor power (may need its physical button to return)** — not the same
+   as the card's Turn off button:
+   - Turn off: the monitor keeps its power, and it is **always reversible**.
+   - Cut monitor power: a DDC power
      command. **Some monitors take their DDC channel down with them, and then
      only the physical power button brings them back.** Hence the confirmation,
      and hence it is not the default path.
@@ -260,7 +260,7 @@ so. That is the problem [section 7](#7-forcing-hidpi-on) solves.
 
 ### 5.2 Switch off one display without touching the others
 
-1. Click **Sleep** on that display's card (or press `⌃⌥P`, which acts on the
+1. Click **Turn off** on that display's card (or press `⌃⌥P`, which acts on the
    display under the pointer).
 2. The screen goes dark and leaves the desktop. **Every other display is
    untouched**, and windows move to the ones that remain.
@@ -611,7 +611,7 @@ confirmation and is not the default path: some monitors take **their DDC channel
 down with them**, leaving no software route to send a power-on command — only the
 physical button on the monitor.
 
-For a reversible switch-off, always use **Sleep** on the card.
+For a reversible switch-off, always use **Turn off** on the card.
 
 ### The resolution or orientation reverted on its own
 

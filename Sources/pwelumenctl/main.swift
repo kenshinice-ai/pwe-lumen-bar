@@ -88,8 +88,8 @@ func usage() {
       rotate <屏> <0|90|180|270>    旋转（15 秒内不确认自动回滚）
       rotate-probe <屏>             只探测旋转通道，不真的转
       power <屏> on|off|standby     DDC 电源（外接屏）
-      off <屏> / on [屏]            关闭 / 重新点亮单块屏
-      disconnect <屏> / connect <屏> 软断开 / 重新接入
+      off <屏> / on [屏]            熄屏 / 点亮单块屏
+      disconnect <屏> / connect <屏> off / on 的旧名字
       main <屏>                     设为主屏
       capture <屏> [目录]           截取指定屏幕（默认存到桌面）
       color <屏> [配置名]           查看/切换颜色配置文件
@@ -106,7 +106,7 @@ func usage() {
       audio                         列出音频输出设备（并说明音量键归谁）
       compat                        系统兼容性自检（私有接口是否都在）
       updatecheck                   更新检查自检（它发了什么出去；要在 App 里那份上运行）
-      sleep                         让所有显示器休眠
+      sleep                         让所有屏进入显示器睡眠
 
     <屏> 可以是显示器 ID、序号，或名字的一部分。
       caps <屏>                     显示器自报的 DDC capabilities
@@ -130,7 +130,7 @@ func usage() {
       rotate-probe <disp>           probe the rotation channel without rotating
       power <disp> on|off|standby   DDC power (external displays)
       off <disp> / on [disp]        turn one display off / back on
-      disconnect <disp> / connect <disp>   soft disconnect / reattach
+      disconnect <disp> / connect <disp>   older names for off / on
       main <disp>                   make this the main display
       capture <disp> [dir]          capture one display (saves to the desktop by default)
       color <disp> [name]           show / switch the colour profile
@@ -428,7 +428,7 @@ case "on", "connect":
         guard let record = records.first(where: {
             $0.name.localizedCaseInsensitiveContains(token) || String($0.displayID) == token
         }) else {
-            print(L10n.t("没有匹配的已关闭屏幕。`pwelumenctl on` 不带参数会点亮所有被关掉的屏。",
+            print(L10n.t("熄着的屏里没有这一块。`pwelumenctl on` 不带参数会点亮所有熄着的屏。",
                          "No switched-off display matches. `pwelumenctl on` with no argument turns them all back on."))
             exit(1)
         }
@@ -461,7 +461,7 @@ case "on", "connect":
         print(enabled > 0
               ? L10n.t("没有记录可查，已尝试重新点亮 \(enabled) 个不在桌面上的显示器编号",
                        "Nothing on record — asked \(enabled) inactive display ID(s) to come back")
-              : L10n.t("没有被关闭的屏幕", "No display is switched off"))
+              : L10n.t("没有熄着的屏", "No display is switched off"))
     }
     Defaults.shared.removeObject(forKey: "cliSleepStates")
 
@@ -866,7 +866,7 @@ case "updatecheck":
 
 case "sleep":
     PowerEngine.sleepAllDisplays()
-    print(L10n.t("已让显示器休眠", "Displays put to sleep"))
+    print(L10n.t("已让所有屏进入显示器睡眠", "Displays put to sleep"))
 
 case nil, "help", "--help", "-h":
     usage()

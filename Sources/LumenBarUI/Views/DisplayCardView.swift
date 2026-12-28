@@ -65,7 +65,7 @@ struct DisplayCardView: View {
                             .help(L10n.t("正在显示另一块屏的画面",
                                          "Showing another display's picture"))
                     }
-                    if card.isAsleep { badge(L10n.t("已关闭", "Off")) }
+                    if card.isAsleep { badge(L10n.t("已熄屏", "Off")) }
                     if card.isProtected {
                         badge(L10n.t("已锁定", "Locked"))
                             .help(L10n.t("外部对分辨率或方向的改动会被自动还原",
@@ -230,23 +230,11 @@ struct DisplayCardView: View {
             Divider()
 
             if card.hasDDC {
-                Button(L10n.t("给显示器断电（可能需要物理电源键唤醒）",
+                Button(L10n.t("给显示器断电（可能要按它的电源键才能恢复）",
                               "Cut monitor power (may need its physical button to return)")) {
                     controller.turnOffBacklight(card)
                 }
             }
-            // The label carries its own reason when it cannot be used. A greyed menu item says
-            // only "not now" — and a disabled item is the one place a `.help` tooltip cannot be
-            // relied on to say the rest, because macOS does not show them on disabled items.
-            // Hiding it instead would be worse: then nobody learns the action exists.
-            Button(controller.cards.count < 2
-                   ? L10n.t("仅从桌面移除（这是唯一一块屏）",
-                            "Remove from the desktop only (this is your only display)")
-                   : L10n.t("仅从桌面移除（显示器仍通电）",
-                            "Remove from the desktop only (monitor stays powered)")) {
-                controller.softDisconnect(card)
-            }
-            .disabled(controller.cards.count < 2)
 
             if !card.info.isBuiltin && card.canControlBrightness {
                 Button {

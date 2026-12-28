@@ -290,10 +290,10 @@ public struct MenuRootView: View {
             Button {
                 controller.sleepAll()
             } label: {
-                Label(L10n.t("全部休眠", "Sleep all"), systemImage: "moon.fill")
+                Label(L10n.t("全部睡眠", "Sleep all"), systemImage: "moon.fill")
             }
             .buttonStyle(.borderless)
-            .help(L10n.t("让所有显示器立刻进入休眠，动一下鼠标即可唤醒",
+            .help(L10n.t("让所有屏立刻进入显示器睡眠，动一下鼠标就恢复",
                          "Put every display to sleep now — any input wakes them"))
 
             if controller.cards.filter(\.canControlBrightness).count > 1 {

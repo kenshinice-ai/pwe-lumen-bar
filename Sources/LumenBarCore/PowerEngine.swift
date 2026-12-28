@@ -31,21 +31,21 @@ public enum PowerEngine {
         public var message: String {
             switch self {
             case .ok:
-                return L10n.t("已断开", "Disconnected")
+                return L10n.t("已熄屏", "Turned off")
             case .refusedLastDisplay:
-                return L10n.t("这是唯一在用的屏幕，断开后就没有可用画面了",
-                              "This is the only display in use — disconnecting it would leave no picture")
+                return L10n.t("这是唯一亮着的屏，熄掉就没有画面了",
+                              "This is the only display in use — turning it off would leave no picture")
             case .refusedNoLitDisplay(let darkName):
-                return L10n.t("\(darkName) 的背光是用 DDC 关掉的，熄掉这块屏就没有亮着的屏了。先动一下鼠标或按一个键唤醒它，再试一次。",
-                              "\(darkName)'s backlight was cut over DDC, so turning this display off would leave nothing lit. Wake it with the mouse or a key, then try again.")
+                return L10n.t("\(darkName) 已经用 DDC 断电了，熄掉这块屏就没有亮着的屏了。先让 \(darkName) 亮起来（动一下鼠标，或按它的电源键），再试一次。",
+                              "\(darkName)'s power was cut over DDC, so turning this display off would leave nothing lit. Get \(darkName) lit first, with the mouse or its own power button, then try again.")
             case .refusedOnlyVirtual(let name):
                 return L10n.t("剩下的只有 \(name)，它是虚拟屏或 AirPlay 屏，随时可能消失。先接一块真的显示器，再熄这块屏。",
                               "Only \(name) would be left, and it is a virtual or AirPlay display that can vanish at any moment. Connect a real monitor before turning this one off.")
             case .unsupported:
                 return L10n.t("这台机器不支持软断开", "This Mac does not support soft disconnect")
             case .failed(let error):
-                return L10n.t("断开失败 (CGError \(error.rawValue))",
-                              "Disconnect failed (CGError \(error.rawValue))")
+                return L10n.t("熄屏失败 (CGError \(error.rawValue))",
+                              "Could not turn the display off (CGError \(error.rawValue))")
             }
         }
     }
@@ -253,18 +253,18 @@ public enum PowerEngine {
         public var message: String {
             switch self {
             case .slept(.ddc):
-                return L10n.t("已关闭显示器电源", "Monitor powered off")
+                return L10n.t("已给显示器断电", "Monitor power cut")
             case .slept(.softDisconnect):
-                return L10n.t("已关闭这块屏", "Display turned off")
+                return L10n.t("已熄屏", "Display turned off")
             case .refusedLastDisplay:
-                return L10n.t("这是唯一在用的屏幕，关掉就没有画面了",
+                return L10n.t("这是唯一亮着的屏，熄掉就没有画面了",
                               "This is the only display in use — turning it off would leave no picture")
             case .refusedNoLitDisplay(let darkName):
                 return DisconnectResult.refusedNoLitDisplay(darkName: darkName).message
             case .refusedOnlyVirtual(let name):
                 return DisconnectResult.refusedOnlyVirtual(name: name).message
             case .failed:
-                return L10n.t("关闭失败", "Could not turn the display off")
+                return L10n.t("熄屏失败", "Could not turn the display off")
             }
         }
     }

@@ -47,7 +47,7 @@ UI = {
     "标准": "Standard",
     "软件": "Software",
     "设为主屏": "Make main",
-    "全部休眠": "Sleep all",
+    "全部睡眠": "Sleep all",
     "联动": "Link",
     "2 块屏幕": "2 displays",
     "解锁": "Unlock",
@@ -107,9 +107,8 @@ FIGURES = {
         "镜像到主屏": "Mirror to main display",
         "颜色配置文件": "Colour profile",
         "位置": "Position",
-        "给显示器断电（可能需要物理电源键唤醒）":
+        "给显示器断电（可能要按它的电源键才能恢复）":
             "Cut monitor power (may need its physical button to return)",
-        "仅从桌面移除（显示器仍通电）": "Remove from the desktop only (monitor stays powered)",
         "跟随内建屏亮度": "Follow the built-in display's brightness",
         "输入源": "Input source",
         "DDC 通道": "DDC channel",
@@ -167,7 +166,7 @@ FIGURES = {
         "音量减": "Volume down",
         "静音开关": "Toggle mute",
         "截图这块屏": "Capture this display",
-        "关闭/唤醒这块屏": "Turn this display off / on",
+        "熄屏 / 点亮": "Turn display off / on",
         "恢复默认快捷键": "Reset shortcuts to defaults",
         "系统": "System",
         "运行环境": "Running on",

@@ -17,7 +17,7 @@
   <text x="24" y="50" class="sub">A card's ⋯ is that display only; the panel's ⋯ is global</text>
 
   <text x="60" y="82" class="sec">The ⋯ at the top of a card</text>
-  <rect x="60" y="90" width="320" height="483" rx="8" fill="#FFFFFF" stroke="#D2D2D7"/>
+  <rect x="60" y="90" width="320" height="460" rx="8" fill="#FFFFFF" stroke="#D2D2D7"/>
 
   <text x="86" y="112" class="mi">Make main</text>
   <text x="86" y="135" class="mi">Mirror to main display</text>
@@ -26,22 +26,21 @@
   <text x="86" y="204" class="mi">Capture</text><text x="364" y="204" text-anchor="end" class="arrow">›</text>
   <line x1="70" y1="215" x2="370" y2="215" stroke="#E3E3E6"/>
   <text x="86" y="235" class="mi">Cut monitor power (may need its physical button to return)</text>
-  <text x="86" y="258" class="mi">Remove from the desktop only (monitor stays powered)</text>
-  <text x="70" y="281" class="ck">✓</text><text x="86" y="281" class="mi">Follow the built-in display's brightness</text>
-  <text x="86" y="304" class="mi">Input source</text><text x="364" y="304" text-anchor="end" class="arrow">›</text>
-  <text x="86" y="327" class="mi">DDC channel</text><text x="364" y="327" text-anchor="end" class="arrow">›</text>
-  <line x1="70" y1="338" x2="370" y2="338" stroke="#E3E3E6"/>
-  <text x="86" y="358" class="mi">Rename…</text>
-  <text x="70" y="381" class="ck">✓</text><text x="86" y="381" class="mi">Lock resolution and orientation</text>
-  <text x="86" y="404" class="mi">Force HiDPI on… (needs a restart)</text>
-  <text x="86" y="427" class="mi">Display details…</text>
-  <line x1="70" y1="438" x2="370" y2="438" stroke="#E3E3E6"/>
-  <text x="70" y="456" class="sec">Diagnostics</text>
-  <text x="86" y="477" class="dg">Brightness: DDC</text>
-  <text x="86" y="498" class="dg">Volume: audio device</text>
-  <text x="86" y="519" class="dg">Connection: external (transport 8)</text>
-  <text x="86" y="540" class="dg">DDC: connected</text>
-  <text x="86" y="561" class="dg">Modes: 24, of which 9 HiDPI</text>
+  <text x="70" y="258" class="ck">✓</text><text x="86" y="258" class="mi">Follow the built-in display's brightness</text>
+  <text x="86" y="281" class="mi">Input source</text><text x="364" y="281" text-anchor="end" class="arrow">›</text>
+  <text x="86" y="304" class="mi">DDC channel</text><text x="364" y="304" text-anchor="end" class="arrow">›</text>
+  <line x1="70" y1="315" x2="370" y2="315" stroke="#E3E3E6"/>
+  <text x="86" y="335" class="mi">Rename…</text>
+  <text x="70" y="358" class="ck">✓</text><text x="86" y="358" class="mi">Lock resolution and orientation</text>
+  <text x="86" y="381" class="mi">Force HiDPI on… (needs a restart)</text>
+  <text x="86" y="404" class="mi">Display details…</text>
+  <line x1="70" y1="415" x2="370" y2="415" stroke="#E3E3E6"/>
+  <text x="70" y="433" class="sec">Diagnostics</text>
+  <text x="86" y="454" class="dg">Brightness: DDC</text>
+  <text x="86" y="475" class="dg">Volume: audio device</text>
+  <text x="86" y="496" class="dg">Connection: external (transport 8)</text>
+  <text x="86" y="517" class="dg">DDC: connected</text>
+  <text x="86" y="538" class="dg">Modes: 24, of which 9 HiDPI</text>
 
   <text x="560" y="82" class="sec">The ⋯ at the bottom of the panel</text>
   <rect x="560" y="90" width="250" height="304" rx="8" fill="#FFFFFF" stroke="#D2D2D7"/>
@@ -76,20 +75,20 @@
   <path class="lead" d="M 39 158 L 56 158"/>
   <circle cx="30" cy="235" r="9" fill="#0A84FF"/><text x="30" y="239" text-anchor="middle" class="num">3</text>
   <path class="lead" d="M 39 235 L 56 235"/>
-  <circle cx="30" cy="277" r="9" fill="#0A84FF"/><text x="30" y="281" text-anchor="middle" class="num">4</text>
-  <path class="lead" d="M 39 277 L 56 277"/>
-  <circle cx="30" cy="304" r="9" fill="#0A84FF"/><text x="30" y="308" text-anchor="middle" class="num">5</text>
-  <path class="lead" d="M 39 304 L 56 304"/>
-  <circle cx="30" cy="354" r="9" fill="#0A84FF"/><text x="30" y="358" text-anchor="middle" class="num">6</text>
-  <path class="lead" d="M 39 354 L 56 354"/>
-  <circle cx="30" cy="381" r="9" fill="#0A84FF"/><text x="30" y="385" text-anchor="middle" class="num">7</text>
+  <circle cx="30" cy="254" r="9" fill="#0A84FF"/><text x="30" y="258" text-anchor="middle" class="num">4</text>
+  <path class="lead" d="M 39 254 L 56 254"/>
+  <circle cx="30" cy="281" r="9" fill="#0A84FF"/><text x="30" y="285" text-anchor="middle" class="num">5</text>
+  <path class="lead" d="M 39 281 L 56 281"/>
+  <circle cx="30" cy="331" r="9" fill="#0A84FF"/><text x="30" y="335" text-anchor="middle" class="num">6</text>
+  <path class="lead" d="M 39 331 L 56 331"/>
+  <circle cx="30" cy="358" r="9" fill="#0A84FF"/><text x="30" y="362" text-anchor="middle" class="num">7</text>
+  <path class="lead" d="M 39 358 L 56 358"/>
+  <circle cx="30" cy="381" r="9" fill="#0A84FF"/><text x="30" y="385" text-anchor="middle" class="num">8</text>
   <path class="lead" d="M 39 381 L 56 381"/>
-  <circle cx="30" cy="404" r="9" fill="#0A84FF"/><text x="30" y="408" text-anchor="middle" class="num">8</text>
+  <circle cx="30" cy="404" r="9" fill="#0A84FF"/><text x="30" y="408" text-anchor="middle" class="num">9</text>
   <path class="lead" d="M 39 404 L 56 404"/>
-  <circle cx="30" cy="427" r="9" fill="#0A84FF"/><text x="30" y="431" text-anchor="middle" class="num">9</text>
-  <path class="lead" d="M 39 427 L 56 427"/>
-  <circle cx="30" cy="500" r="9" fill="#0A84FF"/><text x="30" y="504" text-anchor="middle" class="num">10</text>
-  <path class="lead" d="M 39 500 L 56 500"/>
+  <circle cx="30" cy="477" r="9" fill="#0A84FF"/><text x="30" y="481" text-anchor="middle" class="num">10</text>
+  <path class="lead" d="M 39 477 L 56 477"/>
 
   <circle cx="528" cy="107" r="9" fill="#0A84FF"/><text x="528" y="111" text-anchor="middle" class="num">11</text>
   <path class="lead" d="M 537 107 L 556 107"/>

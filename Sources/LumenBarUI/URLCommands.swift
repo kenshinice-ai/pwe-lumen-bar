@@ -49,13 +49,13 @@ public enum URLCommands {
             // No display named: bring back everything this app switched off.
             // One of several would be a guess about which one was meant.
             guard !controller.offRecords.isEmpty else {
-                report(controller, L10n.t("没有被关闭的屏幕", "No display is switched off")); return
+                report(controller, L10n.t("没有熄着的屏", "No display is switched off")); return
             }
             if let token = query["display"], !token.isEmpty {
                 guard let record = controller.offRecords.first(where: {
                     $0.name.localizedCaseInsensitiveContains(token) || String($0.displayID) == token
                 }) else {
-                    report(controller, L10n.t("找不到那块被关闭的屏", "No switched-off display matches that")); return
+                    report(controller, L10n.t("熄着的屏里没有这一块", "No switched-off display matches that")); return
                 }
                 controller.turnOn(record)
             } else {
