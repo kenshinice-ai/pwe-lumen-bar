@@ -58,6 +58,17 @@ final class ConfirmRevertPanel {
         instance.show()
     }
 
+    /// Answer the open question from code. Does nothing when none is open.
+    static func answer(keep: Bool) {
+        active?.dismiss(keep: keep, runHandler: true)
+    }
+
+    /// Take the question down without answering it, because the same change is about to be asked
+    /// about again.
+    static func withdraw() {
+        active?.dismiss(keep: false, runHandler: false)
+    }
+
     private init(title: String, message: String, seconds: Int,
                  keepIsDefault: Bool, avoiding: CGDirectDisplayID?,
                  onKeep: @escaping () -> Void, onRevert: @escaping () -> Void) {

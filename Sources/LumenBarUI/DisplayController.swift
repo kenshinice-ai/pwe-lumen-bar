@@ -544,6 +544,7 @@ public final class DisplayController: ObservableObject {
     }
 
     private func handleReconfiguration() {
+        payOwedReverts()
         enforceProtection()
         DDCRegistry.shared.invalidate()
         BrightnessEngine.shared.invalidate()
@@ -852,91 +853,139 @@ public final class DisplayController: ObservableObject {
         }
     }
 
-    // MARK: - Resolution
+    // MARK: - Resolution and orientation
 
-    /// Apply a mode behind a confirmation that reverts itself.
+    /// The change nobody has confirmed yet, and what to go back to.
+    private var unconfirmed = UnconfirmedChange<ScreenLook>()
+    /// Reverts that could not run because the display was gone. A monitor showing nothing is a
+    /// monitor somebody unplugs, and it comes back in the same unreadable mode.
+    private var owedReverts: [String: ScreenLook] = [:]
+
+    func applyMode(_ mode: DisplayMode, for card: DisplayCard) {
+        change(card, failure: L10n.t("切换失败：\(mode.pointsLabel)", "Could not switch to \(mode.pointsLabel)")) {
+            $0.mode = mode
+        }
+    }
+
+    func rotate(_ card: DisplayCard, to rotation: Rotation) {
+        change(card, failure: L10n.t("\(card.info.name) 不接受旋转请求",
+                                     "\(card.info.name) refuses rotation requests")) {
+            $0.rotation = rotation
+        }
+    }
+
+    /// Change how a display looks, behind a confirmation that reverts itself.
     ///
     /// A mode that produces no picture would otherwise be unrecoverable from a
     /// menu bar app — the menu lives on the screen that just went dark.
-    func applyMode(_ mode: DisplayMode, for card: DisplayCard) {
-        guard let previous = card.currentMode else { return }
+    private func change(_ card: DisplayCard, failure: String, _ mutate: (inout ScreenLook) -> Void) {
         guard let info = live(card) else {
             status = L10n.t("这块屏已经不在线了", "That display is no longer attached")
             return
         }
+        let key = info.persistentKey
+        if unconfirmed.entry?.key == key {
+            // Asked about again below, with the newer pick. The look to go back to stays.
+            ConfirmRevertPanel.withdraw()
+        } else {
+            settleUnanswered()
+        }
+
+        let current = ScreenLook(info)
+        var target = unconfirmed.entry?.latest ?? current
+        mutate(&target)
+        guard target != current || unconfirmed.entry != nil else { return }
+        let entry = unconfirmed.begin(key: key, current: current, target: target)
+        // From here on, not from when the dialog opens: the reconfiguration notification can
+        // arrive first, and protection would undo the change.
+        awaitingConfirmation.insert(key)
+
         HardwareQueue.shared.run {
-            let ok = ModeEngine.apply(mode, to: info.id)
+            let ok = target.apply(to: info)
+            let showing = ScreenLook(DisplayRegistry.shared.display(like: info) ?? info)
             DispatchQueue.main.async {
-                guard ok else {
-                    self.status = L10n.t("切换失败：\(mode.pointsLabel)", "Could not switch to \(mode.pointsLabel)")
+                guard self.unconfirmed.isCurrent(entry.number) else { return }
+                self.refresh()
+                if !ok { self.status = failure }
+                let open = ok ? self.unconfirmed.entry : self.unconfirmed.refused(entry.number, stillShowing: showing)
+                guard let open, open.latest != open.original else {
+                    // Refused with nothing pending, or picked its way back to where it started.
+                    _ = self.unconfirmed.revert()
+                    self.awaitingConfirmation.remove(key)
                     return
                 }
-                self.awaitingConfirmation.insert(info.persistentKey)
-                self.refresh()
-                ConfirmRevertPanel.present(
-                    title: L10n.t("保留这个分辨率？", "Keep this resolution?"),
-                    message: L10n.t("\(info.name) 已切换到 \(mode.describe())",
-                                  "\(info.name) switched to \(mode.describe())"),
-                    onKeep: {
-                        self.status = nil
-                        self.awaitingConfirmation.remove(info.persistentKey)
-                        // A locked display now holds the newly confirmed mode.
-                        DisplaySettingsStore.shared.writeAlways(info.persistentKey) {
-                            $0.modeID = mode.id
-                        }
-                    },
-                    onRevert: {
-                        HardwareQueue.shared.run {
-                            ModeEngine.apply(previous, to: info.id)
-                            DispatchQueue.main.async {
-                                self.awaitingConfirmation.remove(info.persistentKey)
-                                self.refresh()
-                            }
-                        }
-                    })
+                self.askToKeep(open, on: info)
             }
         }
     }
 
-    // MARK: - Rotation
+    private func askToKeep(_ entry: UnconfirmedChange<ScreenLook>.Entry, on info: DisplayInfo) {
+        let turned = entry.latest.rotation != entry.original.rotation
+        let resized = entry.latest.mode != entry.original.mode
+        let what = [resized ? entry.latest.mode?.describe() : nil,
+                    turned ? entry.latest.rotation.label : nil].compactMap { $0 }.joined(separator: " · ")
+        ConfirmRevertPanel.present(
+            title: turned && !resized ? L10n.t("保留这个方向？", "Keep this orientation?")
+                                      : L10n.t("保留这个分辨率？", "Keep this resolution?"),
+            message: L10n.t("\(info.name) 已切换到 \(what)", "\(info.name) switched to \(what)"),
+            onKeep: { self.keepUnconfirmed(on: info) },
+            onRevert: { self.revertUnconfirmed() })
+    }
 
-    func rotate(_ card: DisplayCard, to rotation: Rotation) {
-        guard let info = live(card) else {
-            status = L10n.t("这块屏已经不在线了", "That display is no longer attached")
+    private func keepUnconfirmed(on info: DisplayInfo) {
+        let key = info.persistentKey
+        let showing = DisplayRegistry.shared.display(like: info).map(ScreenLook.init)
+        awaitingConfirmation.remove(key)
+        guard let kept = unconfirmed.keep(ifShown: { showing?.confirms($0) == true }) else {
+            // Something else changed it meanwhile. Storing the pick would make a locked display
+            // jump to it later.
+            status = L10n.t("屏幕现在不是刚才选的样子，没有保存。", "The display no longer shows what you picked, so it was not saved.")
+            refresh()
             return
         }
-        let previous = info.rotation
+        status = nil
+        // A locked display now holds what was just confirmed.
+        DisplaySettingsStore.shared.writeAlways(key) {
+            if kept.latest.mode != kept.original.mode { $0.modeID = kept.latest.mode?.id }
+            if kept.latest.rotation != kept.original.rotation { $0.rotation = kept.latest.rotation.rawValue }
+        }
+    }
+
+    private func revertUnconfirmed() {
+        guard let entry = unconfirmed.revert() else { return }
+        put(entry.original, backOn: entry.key)
+    }
+
+    private func put(_ look: ScreenLook, backOn key: String) {
         HardwareQueue.shared.run {
-            let ok = RotationEngine.rotate(info, to: rotation)
+            let info = DisplayRegistry.shared.onlineDisplays().first { $0.persistentKey == key }
+            if let info { look.apply(to: info) }
             DispatchQueue.main.async {
-                guard ok else {
-                    self.status = L10n.t("\(info.name) 不接受旋转请求", "\(info.name) refuses rotation requests")
-                    return
-                }
-                self.awaitingConfirmation.insert(info.persistentKey)
+                self.owedReverts[key] = info == nil ? look : nil
+                if self.unconfirmed.entry?.key != key { self.awaitingConfirmation.remove(key) }
                 self.refresh()
-                ConfirmRevertPanel.present(
-                    title: L10n.t("保留这个方向？", "Keep this orientation?"),
-                    message: L10n.t("\(info.name) 已旋转到 \(rotation.label)",
-                                  "\(info.name) rotated to \(rotation.label)"),
-                    onKeep: {
-                        self.status = nil
-                        self.awaitingConfirmation.remove(info.persistentKey)
-                        DisplaySettingsStore.shared.writeAlways(info.persistentKey) {
-                            $0.rotation = rotation.rawValue
-                        }
-                    },
-                    onRevert: {
-                        HardwareQueue.shared.run {
-                            RotationEngine.rotate(info, to: previous)
-                            DispatchQueue.main.async {
-                                self.awaitingConfirmation.remove(info.persistentKey)
-                                self.refresh()
-                            }
-                        }
-                    })
             }
         }
+    }
+
+    /// Pay back a revert that found the display gone, now that it is here again.
+    private func payOwedReverts() {
+        guard !owedReverts.isEmpty else { return }
+        let online = Set(DisplayRegistry.shared.onlineDisplays().map(\.persistentKey))
+        for (key, look) in owedReverts where online.contains(key) {
+            owedReverts[key] = nil
+            awaitingConfirmation.insert(key)
+            put(look, backOn: key)
+        }
+    }
+
+    /// One question at a time. Before anything that would open another one, or reshuffle the
+    /// displays, the open one is answered the safe way. Its revert is queued first, so it lands
+    /// before whatever comes next instead of on top of it.
+    private func settleUnanswered() {
+        ConfirmRevertPanel.answer(keep: false)
+        // A change still being applied has no dialog yet.
+        revertUnconfirmed()
     }
 
     func showWelcome() {
@@ -1081,6 +1130,7 @@ public final class DisplayController: ObservableObject {
         guard !turningOff.contains(key) else { return }
         let underPointer = cardUnderCursor()?.id == info.id
         let slot = cards.firstIndex { $0.id == info.id } ?? cards.count
+        settleUnanswered()
         let displays = DisplayRegistry.shared.onlineDisplays()
         turningOff.insert(key)
         notes[key] = nil
@@ -1321,6 +1371,7 @@ public final class DisplayController: ObservableObject {
     }
 
     func applyPreset(_ preset: Preset) {
+        settleUnanswered()
         HardwareQueue.shared.run {
             let applied = PresetStore.shared.apply(preset)
             DispatchQueue.main.async {
@@ -1500,6 +1551,7 @@ public final class DisplayController: ObservableObject {
             status = L10n.t("没有可镜像的目标屏幕", "No display available to mirror to")
             return
         }
+        settleUnanswered()
         HardwareQueue.shared.run {
             PowerEngine.setMirror(liveInfo, to: target)
             DispatchQueue.main.async { self.refresh() }

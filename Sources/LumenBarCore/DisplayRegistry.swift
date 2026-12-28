@@ -66,6 +66,12 @@ public final class DisplayRegistry {
         }
     }
 
+    /// The same display as it is now. An ID can change on any reconfiguration; identity does not.
+    public func display(like info: DisplayInfo) -> DisplayInfo? {
+        let online = onlineDisplays().filter { $0.persistentKey == info.persistentKey }
+        return online.first { $0.id == info.id } ?? online.first
+    }
+
     private func fallbackName(for id: CGDirectDisplayID) -> String {
         CGDisplayIsBuiltin(id) == 1
             ? L10n.t("内建显示器", "Built-in Display")
