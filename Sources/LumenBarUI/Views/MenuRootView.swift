@@ -337,7 +337,14 @@ public struct MenuRootView: View {
                         Divider()
                         Menu(L10n.t("删除", "Delete")) {
                             ForEach(controller.presets) { preset in
-                                Button(preset.name) { controller.deletePreset(preset) }
+                                Button(preset.name) {
+                                    guard Prompt.confirm(
+                                        title: L10n.t("删除场景「\(preset.name)」？", "Delete the preset \u{201C}\(preset.name)\u{201D}?"),
+                                        message: L10n.t("不能撤销。显示器现在的样子不变。",
+                                                        "This cannot be undone. The displays stay as they are now."),
+                                        confirmLabel: L10n.t("删除", "Delete")) else { return }
+                                    controller.deletePreset(preset)
+                                }
                             }
                         }
                     }
@@ -348,6 +355,13 @@ public struct MenuRootView: View {
                             message: L10n.t("会记录每块屏的亮度、色温、音量、分辨率、方向、位置和颜色配置。",
                                             "Records each display's brightness, warmth, volume, resolution, orientation, position and colour profile."))
                         else { return }
+                        if let old = PresetStore.shared.preset(named: name) {
+                            guard Prompt.confirm(
+                                title: L10n.t("覆盖场景「\(old.name)」？", "Replace the preset \u{201C}\(old.name)\u{201D}?"),
+                                message: L10n.t("它现在存的内容会被当前状态换掉，不能撤销。",
+                                                "What it holds now is replaced by the current state. This cannot be undone."),
+                                confirmLabel: L10n.t("覆盖", "Replace")) else { return }
+                        }
                         controller.savePreset(named: name)
                     }
                 }
