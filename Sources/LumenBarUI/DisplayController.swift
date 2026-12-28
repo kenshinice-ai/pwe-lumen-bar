@@ -1494,9 +1494,19 @@ public final class DisplayController: ObservableObject {
 
     func applyPreset(_ preset: Preset) {
         settleUnanswered()
+        // Locks hold against changes from outside. This one was asked for here, so they stand
+        // aside while it happens and hold the new state afterwards.
+        let keys = Set(preset.displays.map(\.persistentKey))
+        awaitingConfirmation.formUnion(keys)
         HardwareQueue.shared.run {
             let outcome = PresetStore.shared.apply(preset)
+            let settings = DisplaySettingsStore.shared
+            for display in DisplayRegistry.shared.onlineDisplays()
+            where keys.contains(display.persistentKey) && settings.isProtected(display.persistentKey) {
+                settings.setProtected(true, for: display)
+            }
             DispatchQueue.main.async {
+                self.awaitingConfirmation.subtract(keys)
                 self.status = Self.describe(outcome, of: preset)
                 self.refresh()
             }

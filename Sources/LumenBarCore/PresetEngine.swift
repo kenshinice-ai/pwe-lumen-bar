@@ -37,8 +37,8 @@ public struct Preset: Codable, Identifiable, Equatable {
 ///
 /// Every individual control already exists; a preset is what turns "adjust six
 /// things across two screens" into one click. Order of application matters and
-/// is fixed here: resolution first because it changes a display's size, then
-/// positions computed against those new sizes, then everything cosmetic.
+/// is fixed here: orientation and resolution first because they change a display's
+/// size, then positions against those new sizes, then everything cosmetic.
 public final class PresetStore {
     public static let shared = PresetStore()
 
@@ -124,48 +124,56 @@ public final class PresetStore {
         public var missingMode: [String] = []
     }
 
+    /// Each saved display with the one online now. Two identical monitors share an identity and are
+    /// taken in order, so each gets one of the two saved states instead of both going to the first.
+    static func pairs(_ snapshots: [DisplaySnapshot],
+                      _ online: [DisplayInfo]) -> [(DisplaySnapshot, DisplayInfo)] {
+        var left = online
+        return snapshots.compactMap { snapshot in
+            guard let index = left.firstIndex(where: { $0.persistentKey == snapshot.persistentKey }) else { return nil }
+            return (snapshot, left.remove(at: index))
+        }
+    }
+
     /// Displays in the preset that are not currently attached are skipped silently —
     /// a "laptop only" preset should still work while docked.
     @discardableResult
     public func apply(_ preset: Preset) -> Outcome {
         let online = DisplayRegistry.shared.onlineDisplays()
-        var applied: [String] = []
-        var missing: [String] = []
+        var outcome = Outcome()
 
-        // 1. Resolution — changes each display's size, so it has to go first.
-        var changedMode = false
-        for snapshot in preset.displays {
-            guard let display = online.first(where: { $0.persistentKey == snapshot.persistentKey })
-            else { continue }
-            applied.append(display.name)
-            guard snapshot.modeID != nil || snapshot.modeSignature != nil,
-                  !SavedMode.matches(display.currentMode, id: snapshot.modeID, signature: snapshot.modeSignature)
-            else { continue }
-            guard let mode = SavedMode.find(id: snapshot.modeID, signature: snapshot.modeSignature,
-                                            in: ModeEngine.allModes(for: display.id))
-            else { missing.append(display.name); continue }
-            if ModeEngine.apply(mode, to: display.id) { changedMode = true }
+        // 1. Orientation and resolution: they change a display's size, so they go first.
+        for (snapshot, display) in Self.pairs(preset.displays, online) {
+            outcome.applied.append(display.name)
+            var look = ScreenLook(display)
+            if let rotation = snapshot.rotation.flatMap(Rotation.init(rawValue:)), rotation != look.rotation,
+               RotationEngine.isSupported(for: display) {
+                look.rotation = rotation
+            }
+            if snapshot.modeID != nil || snapshot.modeSignature != nil,
+               !SavedMode.matches(display.currentMode, id: snapshot.modeID, signature: snapshot.modeSignature) {
+                if let mode = SavedMode.find(id: snapshot.modeID, signature: snapshot.modeSignature,
+                                             in: ModeEngine.allModes(for: display.id)) {
+                    look.mode = mode
+                } else {
+                    outcome.missingMode.append(display.name)
+                }
+            }
+            if look != ScreenLook(display) { look.apply(to: display) }
         }
 
-        // 2. Positions, against the sizes those modes just produced.
-        let current = changedMode ? DisplayRegistry.shared.onlineDisplays() : online
+        // 2. Positions, against the sizes that just came out of it. A portrait display is as wide
+        //    as it used to be tall, so placing before turning put it in the wrong spot.
+        let current = Self.pairs(preset.displays, DisplayRegistry.shared.onlineDisplays())
         var origins: [CGDirectDisplayID: CGPoint] = [:]
-        for snapshot in preset.displays {
-            guard let display = current.first(where: { $0.persistentKey == snapshot.persistentKey }),
-                  let x = snapshot.originX, let y = snapshot.originY else { continue }
+        for (snapshot, display) in current {
+            guard let x = snapshot.originX, let y = snapshot.originY else { continue }
             origins[display.id] = CGPoint(x: x, y: y)
         }
         if !origins.isEmpty { ArrangementEngine.applyOrigins(origins) }
 
         // 3. Everything that does not move geometry around.
-        for snapshot in preset.displays {
-            guard let display = current.first(where: { $0.persistentKey == snapshot.persistentKey })
-            else { continue }
-
-            if let rotation = snapshot.rotation, let angle = Rotation(rawValue: rotation),
-               angle != display.rotation, RotationEngine.isSupported(for: display) {
-                _ = RotationEngine.rotate(display, to: angle)
-            }
+        for (snapshot, display) in current {
             if let brightness = snapshot.brightness {
                 _ = BrightnessEngine.shared.setBrightness(brightness, for: display)
             }
@@ -188,7 +196,7 @@ public final class PresetStore {
                 }
             }
         }
-        Log.info("applied preset '\(preset.name)' to \(applied.count) display(s)")
-        return Outcome(applied: applied, missingMode: missing)
+        Log.info("applied preset '\(preset.name)' to \(outcome.applied.count) display(s)")
+        return outcome
     }
 }
