@@ -1083,6 +1083,10 @@ public final class DisplayController: ObservableObject {
     /// outlive the app with nothing left to take it back. Installing an update quits the app too.
     public func revertUnconfirmedForQuit() {
         ConfirmRevertPanel.withdraw()
+        if let before = beforePreset {
+            beforePreset = nil
+            HardwareQueue.shared.runAndWait(timeout: 5) { Self.restoreLooks(before) }
+        }
         guard let entry = unconfirmed.revert(), let info = unconfirmedDisplay else { return }
         HardwareQueue.shared.runAndWait(timeout: 5) {
             guard let current = DisplayRegistry.shared.display(like: info) else { return }
@@ -1106,6 +1110,7 @@ public final class DisplayController: ObservableObject {
         ConfirmRevertPanel.answer(keep: false)
         // A change still being applied has no dialog yet.
         revertUnconfirmed()
+        revertPreset()
     }
 
     func showWelcome() {
@@ -1498,19 +1503,67 @@ public final class DisplayController: ObservableObject {
         // aside while it happens and hold the new state afterwards.
         let keys = Set(preset.displays.map(\.persistentKey))
         awaitingConfirmation.formUnion(keys)
+        let before = DisplayRegistry.shared.onlineDisplays()
+        presetRun += 1
+        let run = presetRun
+        beforePreset = before
         HardwareQueue.shared.run {
             let outcome = PresetStore.shared.apply(preset)
-            let settings = DisplaySettingsStore.shared
-            for display in DisplayRegistry.shared.onlineDisplays()
-            where keys.contains(display.persistentKey) && settings.isProtected(display.persistentKey) {
-                settings.setProtected(true, for: display)
+            let changed = before.filter { old in
+                DisplayRegistry.shared.display(like: old).map { ScreenLook($0) != ScreenLook(old) } ?? false
             }
             DispatchQueue.main.async {
-                self.awaitingConfirmation.subtract(keys)
+                // Taken back already, while it was still being applied.
+                guard run == self.presetRun, self.beforePreset != nil else { return }
                 self.status = Self.describe(outcome, of: preset)
+                self.refresh()
+                guard !changed.isEmpty else { return self.keepPreset() }
+                let names = changed.map(\.name).joined(separator: L10n.t("、", ", "))
+                ConfirmRevertPanel.present(
+                    title: L10n.t("保留场景「\(preset.name)」？", "Keep the preset \u{201C}\(preset.name)\u{201D}?"),
+                    message: L10n.t("它改了 \(names) 的分辨率或方向。", "It changed the resolution or orientation of \(names)."),
+                    onKeep: { self.keepPreset() },
+                    onRevert: { self.revertPreset() })
+            }
+        }
+    }
+
+    /// The displays as they were before a preset that nobody has confirmed yet.
+    private var beforePreset: [DisplayInfo]?
+    private var presetRun = 0
+
+    private func keepPreset() {
+        guard let before = beforePreset else { return }
+        beforePreset = nil
+        let settings = DisplaySettingsStore.shared
+        for display in DisplayRegistry.shared.onlineDisplays() where settings.isProtected(display.persistentKey) {
+            settings.setProtected(true, for: display)
+        }
+        awaitingConfirmation.subtract(before.map(\.persistentKey))
+    }
+
+    /// Resolution, orientation and position go back. Brightness, colour and volume stay as the
+    /// preset set them: they cannot leave anyone without a picture.
+    private func revertPreset() {
+        guard let before = beforePreset else { return }
+        beforePreset = nil
+        HardwareQueue.shared.run {
+            Self.restoreLooks(before)
+            DispatchQueue.main.async {
+                self.awaitingConfirmation.subtract(before.map(\.persistentKey))
                 self.refresh()
             }
         }
+    }
+
+    private nonisolated static func restoreLooks(_ before: [DisplayInfo]) {
+        var origins: [CGDirectDisplayID: CGPoint] = [:]
+        for old in before {
+            guard let current = DisplayRegistry.shared.display(like: old) else { continue }
+            ScreenLook(old).apply(to: current)
+            origins[current.id] = old.bounds.origin
+        }
+        if !origins.isEmpty { ArrangementEngine.applyOrigins(origins) }
     }
 
     private static func describe(_ outcome: PresetStore.Outcome, of preset: Preset) -> String {
