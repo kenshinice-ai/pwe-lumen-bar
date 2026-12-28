@@ -12,7 +12,7 @@
 
 ## 等 Lee
 
-- **[动手] 实测 DDC 断电后输入能不能把屏唤回** — 接上 Philips 27B1U3900，用卡片断电，再动鼠标、按键，看屏回不回来；结果决定「唤醒」一词是否只留「从显示器睡眠恢复」一义（PowerEngine.swift:37 还在叫人动鼠标唤醒）· 不测则 PowerEngine.swift:37 的提示和「唤醒」一词都定不下来 · 自 2026-10-07
+- **[动手] 实测 DDC 断电后输入能不能把屏唤回** — 接上 Philips 27B1U3900，用卡片断电，再动鼠标、按键，看屏回不回来；结果决定「唤醒」一词是否只留「从显示器睡眠恢复」一义（`PowerEngine` 里「先让它亮起来」那句提示两种办法都写着）· 不测则那句提示和「唤醒」一词都定不下来 · 自 2026-10-07
 
 ---
 
@@ -226,14 +226,9 @@ Since 1.2.0 there is no Pro tier and no licence. Every feature is free; the sour
    - 被软断开的屏**重启后**是否还熄着 —— 没有重启这台机器来验证；
    - 面板里收起行的样子 —— 由用户肉眼确认，我没有截到图。
    睡眠中点亮失败只复现过一次（空闲进入的显示器睡眠）；`pmset displaysleepnow` 触发的睡眠下点亮是成功的。
-9. **GitHub Sponsors 在等 GitHub 审核**（2026-10-14 看：已提交，`hasSponsorsListing` 仍为 false）。
-   - 审核通过后，`https://github.com/sponsors/kenshinice-ai` 不再跳回个人主页。
-   - 然后由「PWE Tools AI 设计」会话打开 `/support` 上已藏好的按钮（2026-10-21 起归它；Sponsors 上线而按钮还藏着时，`deploy.sh` 会提醒）。
-   - 改页面前先读 `site/README.md`：页头、页脚由工具站的 `chrome.py` 生成，标记里面的内容不能手改。
-   - 再在 `.github/FUNDING.yml` 加一行 `github: kenshinice-ai`。
+9. **GitHub Sponsors 已经写进 `.github/FUNDING.yml`**（2026-12-29 核对）。支持页上的按钮归「PWE Tools AI 设计」会话。
+   - 改支持页前先读 `site/README.md`：页头、页脚由工具站的 `chrome.py` 生成，标记里面的内容不能手改。
    - 应用里不用改：它只链到支持页。
-   - 仓库页的 Sponsor 按钮另有一个开关（Settings › Features › Sponsorships），2026-10-14 已打开。
-     它不依赖 Sponsors 审核：只有 custom 链接时也显示，右栏「Sponsor this project」指向支持页（2026-10-14 实测）。
 
 10. **Sparkle 自动更新：1.2.2 已发布（2026-11-28）**。之后每一版都要给 DMG 签 Sparkle 签名，把 edSignature、length、build 交给工具站会话。
     共用做法在 `07 TOOLS/AUTO-UPDATE.md`，规矩在 `07 TOOLS/HANDOFF.md` §0 第 12 条。本仓库改了这些：
@@ -278,12 +273,15 @@ pwelumenctl hidpi 2 show    # 预览强制 HiDPI 会写什么（不安装）
 改动时请守住这几条，它们都是事故换来的：
 
 - 改分辨率、改方向 → **必须走 15 秒确认回滚**；被新操作顶掉时要**回滚**，不能静默丢弃。
+  - 回滚回到**第一次改之前**的样子：一块屏在确认之前只记一份原样（`UnconfirmedChange`），连改几次也不换。
+  - 退出 app 时没确认的改动也要回滚（`revertUnconfirmedForQuit`）。
 - 会让显示器脱离系统的操作（DDC 断电、切换输入源）→ **必须先确认**，并说明只能靠物理按键恢复。
 - 「熄屏」→ 走软断开，永远可逆；被熄的屏**必须写进 `OffDisplayStore`**，否则它离开在线列表后就再也开不回来。
   - 只在**看到它回来之后**删记录（`turnBackOn` 观察在线列表），不信点亮调用的返回值。
   - 退出时点亮所有被熄的屏（`restoreDisplaysForQuit`，和 `restoreAllGamma()` 同一个理由）；没亮回来的记录保留，下次启动接着显示。
   - 熄之前必须还剩一块**亮着的**屏：镜像屏不算，背光被 DDC 关掉的不算（拒绝一次并说明，然后信任用户）。
   - 熄掉光标所在的屏 → 在剩下那块屏上弹 15 秒回退；Esc / ⌘. / 超时都点亮，**回车不等于保留**。
+  - 剩下的屏里没有一块真的亮着的屏时，**自动点亮**熄着的屏（`LastScreenGuard`）。虚拟屏、AirPlay 屏、镜像屏、断了电的屏都不算亮着。看到它回来为止，间隔从 1 秒拉长到 30 秒。
 - 软件调光下限 0.08，**硬件通道不设下限**（0 是面板最低背光，仍可读）。
 - 退出时必须 `restoreAllGamma()` —— gamma 修改是进程外生效的。
 

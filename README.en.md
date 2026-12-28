@@ -176,7 +176,7 @@ pwelumenctl/    Command line
 scripts/     Packaging and vector icon generation
 ```
 
-The icon is vector: `scripts/make-icons.swift` runs one Core Graphics drawing routine to emit `Resources/AppIcon.pdf`, the menu bar's `MenuBarIcon.pdf` (a template image, crisp at any scale factor) and every `.icns` size.
+The icon is vector: `scripts/icon/main.swift` runs one Core Graphics drawing routine to emit `Resources/AppIcon.pdf`, the menu bar's `MenuBarIcon.pdf` (a template image, crisp at any scale factor) and every `.icns` size.
 
 ## Verified / not verified
 

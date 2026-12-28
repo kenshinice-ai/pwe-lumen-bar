@@ -5,8 +5,8 @@ INSTALL
   Drag PWE Lumen Bar onto the Applications folder beside it, then
   open it from your Applications folder.
 
-  If macOS refuses to open it the first time, right-click the app,
-  choose Open, then click Open again. One-off.
+  If macOS refuses to open it the first time, open System Settings,
+  Privacy & Security, scroll down, and click Open Anyway. One-off.
 
 IT LIVES IN THE MENU BAR
   There is no Dock icon. After launching, look for the display icon
@@ -70,8 +70,8 @@ PWE Lumen Bar
   把 PWE Lumen Bar 拖到旁边的「应用程序」文件夹，然后从「应用程序」
   里打开它。
 
-  如果第一次打开时 macOS 拒绝，右键点击应用，选「打开」，再点一次
-  「打开」。只需要这一次。
+  如果第一次打开时 macOS 拒绝：打开「系统设置 → 隐私与安全性」，往下
+  滚，点「仍要打开」。只需要这一次。
 
 它住在菜单栏里
   没有 Dock 图标。启动后，请在屏幕右上角、时钟附近找那个显示器图标。

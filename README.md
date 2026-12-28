@@ -241,7 +241,7 @@ PWE Lumen Bar/       应用外壳（纯 AppKit）
 pwelumenctl/    命令行
 ```
 
-图标是矢量的：`scripts/make-icons.swift` 用同一套 Core Graphics 绘制代码导出 `AppIcon.pdf`、菜单栏的 `MenuBarIcon.pdf`（template，任意缩放不糊）和各尺寸 `.icns`。
+图标是矢量的：`scripts/icon/main.swift` 用同一套 Core Graphics 绘制代码导出 `AppIcon.pdf`、菜单栏的 `MenuBarIcon.pdf`（template，任意缩放不糊）和各尺寸 `.icns`。
 
 ## 系统支持：为什么是「26 / 27」，以及怎么自己验证
 

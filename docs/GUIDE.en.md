@@ -12,7 +12,7 @@ orientation, input source, power and screenshots controlled per display —
 including the MacBook's own panel.
 
 **Apple Silicon (M-series) only.** The bundle declares macOS 26 as its floor and
-is verified on macOS 27 / M1. Whether every private interface PWE Lumen Bar depends on
+is verified on two Macs: macOS 27 / M1 and macOS 26.6.2 / M4 Max. Whether every private interface PWE Lumen Bar depends on
 is present on *your* machine is something you can check yourself
 (see [9. When something goes wrong](#9-when-something-goes-wrong)).
 
@@ -117,15 +117,15 @@ display that cannot do as much.
    adjustable brightness**. Dragging it moves every display to the same value.
 3. **Card title and badges** — the current resolution and refresh rate sit under
    the name. Badges appear as they apply:
-   - `Main · menu bar here` — the menu bar and Dock are on this display
+   - `Main` — the menu bar and Dock are on this display
    - `Mirroring` — it is showing another display's picture
-   - `Off` — PWE Lumen Bar switched it off
+   - `Off` — its power was cut over DDC
    - `Locked` — outside changes to resolution or orientation are reverted
-   - `External` / `Built-in` / `AirPlay` / `Virtual` — the connection, which
-     decides which controls this display can have at all
+   - `External` / `AirPlay` / `Virtual` — the connection, which decides which
+     controls this display can have at all. The built-in panel has no such badge
 4. **The card's ⋯ menu** — everything else for this display; see
    [section 4](#4-the-two--menus).
-5. **Quick buttons** — "Screenshot" and "Sleep", plus "Match brightness" when
+5. **Quick buttons** — "Capture" and "Turn off", plus "Match all" when
    two or more displays are adjustable, plus "Make main" when it is not the main
    display. Hovering shows the matching shortcut; when shortcuts are off, the
    tooltip says so plainly instead of promising a combination that is not
@@ -174,11 +174,10 @@ draw a slider that cannot move:
 16. **Orientation unavailable** — with the reason spelled out: "this display
     refused the rotation request".
 
-> **Where did a switched-off display go?** A display that has been put to sleep
-> leaves the desktop, so its card goes with it. The panel keeps a row at the top
-> of the list saying whether it is "off and removed from the desktop, still
-> powered" or "powered down", with a green **Turn back on** next to it. That row
-> is the only way back.
+> **Where did a switched-off display go?** A display that has been turned off
+> leaves the desktop, so its card goes with it. In the card's place the panel keeps a
+> row saying how it was switched off, with a green **Turn back on** next to it. Quitting
+> PWE Lumen Bar turns its displays back on first.
 
 ---
 
@@ -287,7 +286,7 @@ had its backlight cut over DDC.
 
 - To match **the main display**: click **Match brightness** at the bottom of the
   panel.
-- To match **a different display**: click **Match brightness** on that display's
+- To match **a different display**: click **Match all** on that display's
   card.
 
 The status line reports "matched N displays to X at Y%". If a display's
@@ -607,7 +606,7 @@ Developer ID makes it go away.
 
 Incidentally, **the global shortcuts are unaffected** — they need no such grant.
 
-### A display never came back after "power the display down"
+### A display never came back after cutting its power
 
 This is the known risk of the DDC power command, and the reason it is behind a
 confirmation and is not the default path: some monitors take **their DDC channel
