@@ -75,10 +75,10 @@ struct WelcomeView: View {
             HStack {
                 Button(L10n.t("打开设置", "Open Settings")) {
                     controller.openSettings()
-                    finish()
+                    onDismiss()
                 }
                 Spacer()
-                Button(L10n.t("开始使用", "Get started")) { finish() }
+                Button(L10n.t("开始使用", "Get started")) { onDismiss() }
                     .keyboardShortcut(.defaultAction)
             }
 
@@ -112,8 +112,4 @@ struct WelcomeView: View {
         .padding(.bottom, 10)
     }
 
-    private func finish() {
-        Self.markSeen()
-        onDismiss()
-    }
 }

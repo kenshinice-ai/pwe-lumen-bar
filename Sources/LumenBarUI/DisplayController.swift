@@ -1179,7 +1179,11 @@ public final class DisplayController: ObservableObject {
     public func showWelcomeIfFirstRun() {
         guard WelcomeView.shouldShow else { return }
         // Give the status item a moment to exist before a window steals focus.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.showWelcome() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            self.showWelcome()
+            // Shown is seen. Closed with the red button, it used to come back at every launch.
+            WelcomeView.markSeen()
+        }
     }
 
     /// Opening the settings window from one place, so the menu and the URL
