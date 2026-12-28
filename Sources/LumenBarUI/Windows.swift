@@ -114,6 +114,30 @@ final class LumenBarWindow {
 }
 
 /// Read-only report about one display, with the raw text one copy away.
+struct DisplayDetailsLoader: View {
+    let info: DisplayInfo
+    @State private var details: DisplayDetails?
+
+    var body: some View {
+        if let details {
+            DisplayDetailsView(details: details)
+        } else {
+            VStack(spacing: 10) {
+                ProgressView()
+                Text(L10n.t("正在读取…", "Reading…")).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(minWidth: 420, maxWidth: .infinity, minHeight: 360, maxHeight: .infinity)
+            .onAppear {
+                let info = info
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let built = DetailsEngine.details(for: info)
+                    DispatchQueue.main.async { details = built }
+                }
+            }
+        }
+    }
+}
+
 struct DisplayDetailsView: View {
     let details: DisplayDetails
 

@@ -303,11 +303,7 @@ struct DisplayCardView: View {
             }
 
             Button(L10n.t("显示器详情…", "Display details…")) {
-                controller.dismissPopover?()
-                let details = DetailsEngine.details(for: card.info)
-                LumenBarWindow.show(id: "details-\(card.id)", title: card.info.name) {
-                    DisplayDetailsView(details: details)
-                }
+                controller.showDetails(card)
             }
 
             Section(L10n.t("诊断", "Diagnostics")) {

@@ -804,34 +804,40 @@ public final class DisplayController: ObservableObject {
     /// a reference screen by eye and match the rest to it. That is the gesture
     /// this button is: not an average, but "make them all look like this one".
     func matchBrightnessToAll(from card: DisplayCard) {
+        guard let reference = liveOrExplain(card) else { return }
         // Ask the hardware for the reference value rather than trusting the
         // card: an action fired from a URL can arrive before the first refresh
         // has finished reading the displays, and a stale 100% would drag every
         // screen to full brightness.
-        guard let reference = liveOrExplain(card) else { return }
-        guard let value = BrightnessEngine.shared.brightness(of: reference) else {
-            say(L10n.t("读不到这块屏的亮度", "Cannot read that display's brightness"))
-            return
-        }
-        let others = DisplayRegistry.shared.onlineDisplays()
-            .filter { $0.id != reference.id }
-        let targets = others.filter { BrightnessEngine.shared.channel(for: $0) != .none }
-        guard !targets.isEmpty else {
-            say(L10n.t("没有其他可调节亮度的屏幕", "No other display has a brightness control"))
-            return
-        }
-
-        for info in targets {
-            update(info.id) { $0.brightness = value }
-            HardwareQueue.shared.coalesce(key: "brightness-\(info.id)", value: value) { latest in
-                let ok = BrightnessEngine.shared.setBrightness(latest, for: info)
-                if ok { DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = latest } }
-                self.reportIfFailed(ok, info, L10n.t("亮度", "Brightness"))
+        HardwareQueue.shared.run {
+            let brightness = BrightnessEngine.shared
+            let value = brightness.brightness(of: reference)
+            let targets = DisplayRegistry.shared.onlineDisplays()
+                .filter { $0.id != reference.id && brightness.channel(for: $0) != .none }
+            var failed: [DisplayInfo] = []
+            if let value {
+                for info in targets {
+                    if brightness.setBrightness(value, for: info) {
+                        DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = value }
+                    } else {
+                        failed.append(info)
+                    }
+                }
+            }
+            DispatchQueue.main.async {
+                guard let value else {
+                    return self.say(L10n.t("读不到这块屏的亮度", "Cannot read that display's brightness"))
+                }
+                guard !targets.isEmpty else {
+                    return self.say(L10n.t("没有其他可调节亮度的屏幕", "No other display has a brightness control"))
+                }
+                for info in targets { self.update(info.id) { $0.brightness = value } }
+                self.status = L10n.t("已把 \(targets.count - failed.count) 块屏对齐到 \(reference.name) 的 \(Int(value * 100))%",
+                                     "Matched \(targets.count - failed.count) display(s) to \(reference.name) at \(Int(value * 100))%")
+                for info in failed { self.reportIfFailed(false, info, L10n.t("亮度", "Brightness")) }
+                self.refresh()
             }
         }
-        status = L10n.t("已把 \(targets.count) 块屏对齐到 \(reference.name) 的 \(Int(value * 100))%",
-                        "Matched \(targets.count) display(s) to \(reference.name) at \(Int(value * 100))%")
-        refresh()
     }
 
     /// The average of what the sliders currently show — the master slider's
@@ -1169,6 +1175,15 @@ public final class DisplayController: ObservableObject {
                          title: L10n.t("PWE Lumen Bar 设置", "PWE Lumen Bar Settings"),
                          size: NSSize(width: 460, height: 620)) {
             SettingsView(controller: self)
+        }
+    }
+
+    /// The details window. Opened at once and filled in when the display has answered: reading
+    /// everything about a monitor takes seconds.
+    func showDetails(_ card: DisplayCard) {
+        dismissPopover?()
+        LumenBarWindow.show(id: "details-\(card.id)", title: card.info.name) {
+            DisplayDetailsLoader(info: card.info)
         }
     }
 
@@ -1564,12 +1579,15 @@ public final class DisplayController: ObservableObject {
 
     // MARK: - Presets
 
-    @discardableResult
-    func savePreset(named name: String) -> Preset {
-        let preset = PresetStore.shared.capture(name: name)
-        presets = PresetStore.shared.presets
-        status = L10n.t("已保存场景「\(name)」", "Saved preset \u{201C}\(name)\u{201D}")
-        return preset
+    func savePreset(named name: String) {
+        // Reading every display's current state is a string of DDC round trips.
+        HardwareQueue.shared.run {
+            _ = PresetStore.shared.capture(name: name)
+            DispatchQueue.main.async {
+                self.presets = PresetStore.shared.presets
+                self.status = L10n.t("已保存场景「\(name)」", "Saved preset \u{201C}\(name)\u{201D}")
+            }
+        }
     }
 
     func applyPreset(_ preset: Preset) {
@@ -1716,7 +1734,7 @@ public final class DisplayController: ObservableObject {
         Task {
             do {
                 let image = try await CaptureEngine.capture(info)
-                let url = try CaptureEngine.save(image, display: info)
+                let url = try await Task.detached { try CaptureEngine.save(image, display: info) }.value
                 self.say(L10n.t("已保存到桌面：\(url.lastPathComponent)",
                                 "Saved to the desktop: \(url.lastPathComponent)"), worked: true)
             } catch {
@@ -1730,7 +1748,8 @@ public final class DisplayController: ObservableObject {
         Task {
             do {
                 let image = try await CaptureEngine.capture(info)
-                let ok = CaptureEngine.copyToPasteboard(image)
+                let png = await Task.detached { CaptureEngine.pngData(from: image) }.value
+                let ok = png.map { CaptureEngine.copyToPasteboard($0) } ?? false
                 self.say(ok ? L10n.t("\(info.name) 已拷贝到剪贴板", "\(info.name) copied to the clipboard")
                             : L10n.t("拷贝失败", "Could not copy to the clipboard"), worked: ok)
             } catch {
@@ -1747,7 +1766,7 @@ public final class DisplayController: ObservableObject {
             for info in infos {
                 do {
                     let image = try await CaptureEngine.capture(info)
-                    let url = try CaptureEngine.save(image, display: info)
+                    let url = try await Task.detached { try CaptureEngine.save(image, display: info) }.value
                     saved.append(url.lastPathComponent)
                 } catch {
                     self.say(error.localizedDescription)

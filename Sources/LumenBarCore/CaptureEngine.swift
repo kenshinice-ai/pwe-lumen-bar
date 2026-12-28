@@ -95,8 +95,7 @@ public enum CaptureEngine {
     }
 
     @discardableResult
-    public static func copyToPasteboard(_ image: CGImage) -> Bool {
-        guard let data = pngData(from: image) else { return false }
+    public static func copyToPasteboard(_ data: Data) -> Bool {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         return pasteboard.setData(data, forType: .png)
