@@ -221,6 +221,10 @@ public final class DisplayController: ObservableObject {
                 .sink { [weak self] _ in self?.displaysWoke() }
                 .store(in: &cancellables)
         }
+        NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.appBecameActive() }
+            .store(in: &cancellables)
         // Switching to AirPods mid-session must not leave the menu claiming a
         // monitor's slider is what you are hearing.
         AudioEngine.shared.startWatchingDefaultOutput()
@@ -1472,24 +1476,38 @@ public final class DisplayController: ObservableObject {
             : nil
     }
 
-    /// Returns why it could not be turned on, or nil when it was.
-    ///
-    /// It used to return a bare `Bool` and write the reason into `status`, which only the panel
-    /// draws — and these keys can only be switched on from the Settings window. So the one place
-    /// the failure could happen was the one place the explanation could not be read: the switch
-    /// flipped itself back, System Settings opened by itself, and nothing said why either
-    /// happened. Handing the reason to the caller lets it be shown where the switch was thrown.
-    @discardableResult
-    func applyMediaKeySetting(_ enabled: Bool) -> String? {
+    /// Switched on, but not working yet, and why. Drawn under the switch in Settings, where these
+    /// keys are switched on. It goes away by itself once the permission is there.
+    @Published private(set) var mediaKeysNote: String?
+
+    func applyMediaKeySetting(_ enabled: Bool) {
         let ok = mediaKeys.setEnabled(enabled)
-        mediaKeysEnabled = enabled && ok
-        guard enabled, !ok else { return nil }
-        let reason = L10n.t("需要「辅助功能」权限才能接管亮度/音量键。已打开系统设置，勾选 PWE Lumen Bar 后再试一次。",
-                            "Taking over the brightness and volume keys needs Accessibility permission. System Settings is open — tick PWE Lumen Bar, then try again.")
-        // Still set on the panel too: whoever is looking at it should not be left with keys that
-        // quietly stopped working.
-        status = reason
-        return reason
+        mediaKeysEnabled = enabled
+        guard enabled, !ok else {
+            if let mediaKeysNote, status == mediaKeysNote { status = nil }
+            mediaKeysNote = nil
+            return
+        }
+        mediaKeysNote = MediaKeyTap.hasPermission
+            ? L10n.t("系统没有让 PWE Lumen Bar 接管这些键。退出再打开一次试试。",
+                     "macOS did not let PWE Lumen Bar take these keys. Quit it and open it again.")
+            : L10n.t("还差「辅助功能」权限。在系统设置的「隐私与安全性 → 辅助功能」里打开 PWE Lumen Bar，回到这里就生效。",
+                     "Still needs Accessibility permission. Turn PWE Lumen Bar on in System Settings, under Privacy & Security \u{2192} Accessibility. It starts working when you come back here.")
+        // On the panel too: whoever is looking at it should not be left with keys that quietly
+        // stopped working.
+        status = mediaKeysNote
+    }
+
+    func openAccessibilitySettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+        else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// Permissions are given in System Settings, so the moment to look again is coming back.
+    private func appBecameActive() {
+        // Asked first: applying the setting without it would put the system's dialog up again.
+        if mediaKeysNote != nil, MediaKeyTap.hasPermission { applyMediaKeySetting(true) }
     }
 
     private func refreshAmbientSync() {

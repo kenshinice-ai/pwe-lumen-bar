@@ -72,7 +72,7 @@ The first run shows this window once. To see it again later:
 
 | Permission | When it is needed | What happens without it |
 |---|---|---|
-| **Accessibility** | Only for "take over the keyboard brightness/volume keys" — it has to see F1/F2 before the system does | The toggle springs back off; everything else works normally |
+| **Accessibility** | Only for "take over the keyboard brightness/volume keys" — it has to see F1/F2 before the system does | A note under the switch says what is missing, and the keys start working once you grant it; everything else works normally |
 | **Screen Recording** | The first screenshot | The capture fails with a message; nothing else is affected |
 | **Administrator password** | Only when "force HiDPI on" writes the system override file | That one feature is unavailable; nothing else is affected |
 

@@ -10,12 +10,10 @@ struct SettingsView: View {
     @State private var launchesAtLogin = LoginItem.isEnabled
     @ObservedObject private var updater = Updater.shared
     @State private var shortcutsEnabled = HotKeyCenter.isEnabledInDefaults
-    @State private var mediaKeysEnabled = MediaKeyTap.isEnabledInDefaults
     @State private var recording: HotKeyCenter.Action?
     @State private var bindingLabels: [UInt32: String] = [:]
     @State private var monitor: Any?
     @State private var conflictWarning: String?
-    @State private var mediaKeysNote: String?
 
     var body: some View {
         Form {
@@ -67,19 +65,20 @@ struct SettingsView: View {
             }
 
             Section(L10n.t("键盘亮度/音量键", "Keyboard brightness & volume keys")) {
-                Toggle(L10n.t("接管这些按键", "Take these keys over"), isOn: $mediaKeysEnabled)
-                    .onChange(of: mediaKeysEnabled) { _, newValue in
-                        mediaKeysNote = controller.applyMediaKeySetting(newValue)
-                        if mediaKeysNote != nil { mediaKeysEnabled = false }
-                    }
+                Toggle(L10n.t("接管这些按键", "Take these keys over"),
+                       isOn: Binding(get: { controller.mediaKeysEnabled },
+                                     set: { controller.applyMediaKeySetting($0) }))
 
                 // Shown here, next to the switch that was thrown. Same shape as the shortcut
                 // conflict two sections down, and for the same reason.
-                if let mediaKeysNote {
-                    Label(mediaKeysNote, systemImage: "exclamationmark.triangle")
+                if let note = controller.mediaKeysNote {
+                    Label(note, systemImage: "exclamationmark.triangle")
                         .font(.caption)
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
+                    Button(L10n.t("打开「辅助功能」设置", "Open Accessibility settings")) {
+                        controller.openAccessibilitySettings()
+                    }
                 }
                 Text(L10n.t("亮度键作用于光标所在的那块屏；光标在内建屏上时交还 macOS。需要「辅助功能」权限。",
                             "The brightness keys act on the display under the pointer; on the built-in panel they are left to macOS. Requires Accessibility permission."))
