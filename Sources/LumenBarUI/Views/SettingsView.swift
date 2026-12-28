@@ -7,7 +7,6 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var controller: DisplayController
 
-    @State private var launchesAtLogin = LoginItem.isEnabled
     @ObservedObject private var updater = Updater.shared
     @State private var shortcutsEnabled = HotKeyCenter.isEnabledInDefaults
     @State private var recording: HotKeyCenter.Action?
@@ -30,11 +29,18 @@ struct SettingsView: View {
                     }
                 }
 
-                Toggle(L10n.t("开机时启动", "Launch at login"), isOn: $launchesAtLogin)
-                    .onChange(of: launchesAtLogin) { _, newValue in
-                        LoginItem.setEnabled(newValue)
-                        launchesAtLogin = LoginItem.isEnabled
-                    }
+                Toggle(L10n.t("开机时启动", "Launch at login"),
+                       isOn: Binding(get: { controller.loginItem != .off },
+                                     set: { controller.setLaunchesAtLogin($0) }))
+                if controller.loginItem == .needsApproval {
+                    Label(L10n.t("系统设置里关着，所以还不会自动启动。请在「登录项」里打开 PWE Lumen Bar。",
+                                 "It is off in System Settings, so it will not start by itself yet. Turn PWE Lumen Bar on under Login Items."),
+                          systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(L10n.t("打开「登录项」设置", "Open Login Items settings")) { LoginItem.openSystemSettings() }
+                }
                 updatesRow
             }
 

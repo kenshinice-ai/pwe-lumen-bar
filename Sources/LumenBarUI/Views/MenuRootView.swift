@@ -6,7 +6,6 @@ public struct MenuRootView: View {
 
     @EnvironmentObject private var controller: DisplayController
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var launchesAtLogin = LoginItem.isEnabled
     @ObservedObject private var updater = Updater.shared
 
     public var body: some View {
@@ -212,10 +211,7 @@ public struct MenuRootView: View {
                 offer(L10n.t("已开启。它只在本应用运行时生效 —— 顺便让它开机时启动？",
                              "On. It only works while the app is running — start it at login too?"),
                       accept: L10n.t("开机时启动", "Launch at login"),
-                      onAccept: {
-                          controller.enableLoginItemFromOffer()
-                          launchesAtLogin = LoginItem.isEnabled
-                      },
+                      onAccept: controller.enableLoginItemFromOffer,
                       onDismiss: controller.dismissLoginItemOffer)
             }
         }
@@ -403,10 +399,14 @@ public struct MenuRootView: View {
                 }
 
                 Button {
-                    LoginItem.setEnabled(!launchesAtLogin)
-                    launchesAtLogin = LoginItem.isEnabled
+                    controller.setLaunchesAtLogin(controller.loginItem == .off)
                 } label: {
-                    Text(checkmark(launchesAtLogin) + L10n.t("开机时启动", "Launch at login"))
+                    Text(checkmark(controller.loginItem != .off) + L10n.t("开机时启动", "Launch at login"))
+                }
+                if controller.loginItem == .needsApproval {
+                    Button(L10n.t("在系统设置里批准「开机时启动」…", "Allow launch at login in System Settings…")) {
+                        LoginItem.openSystemSettings()
+                    }
                 }
 
                 Divider()

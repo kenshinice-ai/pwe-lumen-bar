@@ -172,6 +172,8 @@ public final class DisplayController: ObservableObject {
     @Published private(set) var offersAutoCollapse = false
     /// After the automatic rule is switched on: it only works while the app runs.
     @Published private(set) var offersLoginItem = false
+    /// Changed here and in System Settings, so it is read again whenever the app comes forward.
+    @Published private(set) var loginItem = LoginItem.state
     private static let autoCollapseOfferedKey = "autoCollapseOffered"
 
     private var cancellables = Set<AnyCancellable>()
@@ -1403,7 +1405,7 @@ public final class DisplayController: ObservableObject {
     }
 
     func enableLoginItemFromOffer() {
-        LoginItem.setEnabled(true)
+        setLaunchesAtLogin(true)
         offersLoginItem = false
     }
 
@@ -1504,8 +1506,14 @@ public final class DisplayController: ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
+    func setLaunchesAtLogin(_ enabled: Bool) {
+        LoginItem.setEnabled(enabled)
+        loginItem = LoginItem.state
+    }
+
     /// Permissions are given in System Settings, so the moment to look again is coming back.
     private func appBecameActive() {
+        loginItem = LoginItem.state
         // Asked first: applying the setting without it would put the system's dialog up again.
         if mediaKeysNote != nil, MediaKeyTap.hasPermission { applyMediaKeySetting(true) }
     }

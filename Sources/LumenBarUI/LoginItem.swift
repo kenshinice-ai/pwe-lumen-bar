@@ -3,9 +3,23 @@ import ServiceManagement
 
 /// Launch at login, via the modern per-app registration.
 enum LoginItem {
-    static var isEnabled: Bool {
-        SMAppService.mainApp.status == .enabled
+    enum State {
+        case off, on
+        /// Registered, but switched off in System Settings. Only the switch there can turn it on:
+        /// registering again fails.
+        case needsApproval
     }
+
+    static var state: State {
+        switch SMAppService.mainApp.status {
+        case .enabled: return .on
+        case .requiresApproval: return .needsApproval
+        default: return .off
+        }
+    }
+
+    /// What the switch shows: whether it was asked for. `state` says whether it works.
+    static var isEnabled: Bool { state != .off }
 
     static func setEnabled(_ enabled: Bool) {
         do {
@@ -19,5 +33,9 @@ enum LoginItem {
             // not worth an alert, but worth a trace.
             LumenBarLog.loginItemFailure(error)
         }
+    }
+
+    static func openSystemSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 }
