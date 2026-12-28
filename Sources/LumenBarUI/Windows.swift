@@ -7,6 +7,35 @@ import SwiftUI
 /// A popover-based menu cannot present a sheet, so naming a preset goes
 /// through a plain AppKit alert.
 enum Prompt {
+    enum Name { case cancelled, system, name(String) }
+
+    /// A display's own name. Emptying the field means the system's name, the same as its button.
+    static func displayName(current: String, systemName: String) -> Name {
+        let alert = NSAlert()
+        alert.messageText = L10n.t("重命名显示器", "Rename display")
+        alert.informativeText = L10n.t("只影响 PWE Lumen Bar 里的显示，按显示器身份记住，重新插拔也还在。",
+                                       "Affects only how PWE Lumen Bar labels it. Stored against the display's identity, so it survives reconnects.")
+        alert.addButton(withTitle: L10n.t("好", "OK"))
+        alert.addButton(withTitle: L10n.t("取消", "Cancel"))
+        if current != systemName {
+            alert.addButton(withTitle: L10n.t("恢复系统名称", "Use System Name"))
+        }
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        field.stringValue = current
+        field.placeholderString = systemName
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            let value = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty || value == systemName ? .system : .name(value)
+        case .alertThirdButtonReturn: return .system
+        default: return .cancelled
+        }
+    }
+
     static func text(title: String, message: String, defaultValue: String = "") -> String? {
         let alert = NSAlert()
         alert.messageText = title

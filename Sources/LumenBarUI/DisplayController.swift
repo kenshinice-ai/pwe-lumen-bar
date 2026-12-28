@@ -1160,15 +1160,13 @@ public final class DisplayController: ObservableObject {
     /// Two identical monitors report identical names; this is the only way to
     /// tell them apart in the menu.
     func renameDisplay(_ card: DisplayCard) {
-        let current = card.info.name
-        guard let name = Prompt.text(
-            title: L10n.t("重命名显示器", "Rename display"),
-            message: L10n.t("只影响 PWE Lumen Bar 里的显示，按显示器身份记住，重新插拔也还在。留空则恢复系统名称。",
-                            "Affects only how PWE Lumen Bar labels it. Stored against the display's identity, so it survives reconnects. Leave empty to restore the system name."),
-            defaultValue: current)
-        else { return }
-        DisplayNameStore.shared.setName(name == current ? nil : name,
-                                        forKey: card.info.persistentKey)
+        let name: String?
+        switch Prompt.displayName(current: card.info.name, systemName: card.info.systemName) {
+        case .cancelled: return
+        case .system: name = nil
+        case .name(let chosen): name = chosen
+        }
+        DisplayNameStore.shared.setName(name, forKey: card.info.persistentKey)
         refresh()
     }
 
