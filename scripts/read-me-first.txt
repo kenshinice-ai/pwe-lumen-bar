@@ -59,6 +59,10 @@ WHAT IT WRITES
   A log both the app and the command line write to is at
   ~/Library/Logs/PWE Lumen Bar/pwelumenbar.log
 
+UNINSTALLING
+  If you forced HiDPI on, remove it first in Settings: deleting the app
+  leaves that file behind. Then quit the app and drag it to the Trash.
+
 PWE · 天域出品 · PWE Group Pty Ltd
 
 
@@ -114,5 +118,9 @@ PWE Lumen Bar
 
   应用和命令行共用的日志在
   ~/Library/Logs/PWE Lumen Bar/pwelumenbar.log
+
+卸载
+  如果强制开启过 HiDPI，先在设置里移除它：删掉应用不会带走那个文件。
+  然后退出应用，拖到废纸篓。
 
 PWE · 天域出品 · PWE Group Pty Ltd

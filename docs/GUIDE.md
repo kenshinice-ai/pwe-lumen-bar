@@ -433,6 +433,20 @@ macOS 的辅助功能授权绑定**代码签名哈希**。pwestudio.site 上的�
 
 方向那一行会写「这块屏拒绝了旋转请求」。`pwelumenctl rotate-probe <屏>` 可以只验证这条通道、不真的转屏幕。
 
+### 卸载
+
+1. 如果设置窗口的「显示器信息」里有「已强制开启 HiDPI」，先点它的「移除…」。成功时那一行消失。
+2. 从菜单栏退出 PWE Lumen Bar。菜单栏图标消失，熄着的屏会重新亮起来。
+3. 把「应用程序」里的 PWE Lumen Bar 拖到废纸篓。
+4. 想连设置一起删，就在终端里运行下面三行。某一行说找不到，说明本来就没有，可以不管。
+5. 如果第 1 步移除过 HiDPI，重启一次，原来的分辨率档位才会回来。
+
+```bash
+defaults delete com.pwegroup.pwelumenbar.settings
+defaults delete com.pwegroup.pwelumenbar
+rm -rf ~/Library/Logs/"PWE Lumen Bar"
+```
+
 ---
 
 <sub>PWE · 天域出品 · PWE Group Pty Ltd</sub>

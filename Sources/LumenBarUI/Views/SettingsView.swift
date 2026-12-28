@@ -54,6 +54,18 @@ struct SettingsView: View {
                 }
                 Button(L10n.t("刷新", "Refresh")) { controller.redetect() }
                 HiDPIExplainer()
+                ForEach(controller.hidpiOverrides) { override in
+                    LabeledContent(L10n.t("已强制开启 HiDPI：\(override.displayName)", "HiDPI forced on: \(override.displayName)")) {
+                        Button(L10n.t("移除…", "Remove…")) { controller.removeHiDPIOverride(override) }
+                    }
+                }
+                if !controller.hidpiOverrides.isEmpty {
+                    Text(L10n.t("移除需要管理员密码，重启后生效。显示器不用接着。卸载 PWE Lumen Bar 之前先移除，删掉应用不会带走这个文件。",
+                                "Removing needs an administrator password and a restart. The monitor does not have to be attached. Do it before uninstalling PWE Lumen Bar: deleting the app leaves this file behind."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             Section(L10n.t("显示器", "Displays")) {
@@ -141,7 +153,10 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 440, idealWidth: 460, minHeight: 520, idealHeight: 620)
-        .onAppear(perform: refreshLabels)
+        .onAppear {
+            refreshLabels()
+            controller.refreshHiDPIOverrides()
+        }
         .onDisappear { stopRecording() }
     }
 

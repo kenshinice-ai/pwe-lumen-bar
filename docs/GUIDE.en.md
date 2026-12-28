@@ -656,6 +656,20 @@ it asks every inactive display ID to come back).
 The orientation row says "this display refused the rotation request".
 `pwelumenctl rotate-probe <disp>` tests that channel without turning the screen.
 
+### Uninstalling
+
+1. If Settings lists "HiDPI forced on" under Display information, click its "Remove…" first. The line goes away when it is done.
+2. Quit PWE Lumen Bar from the menu bar. Its icon goes away, and displays it had switched off come back on.
+3. Drag PWE Lumen Bar from Applications to the Trash.
+4. To delete its settings too, run these three lines in Terminal. If one says the domain does not exist, there was nothing to delete.
+5. If you removed a HiDPI override in step 1, restart once. The original resolutions come back after that.
+
+```bash
+defaults delete com.pwegroup.pwelumenbar.settings
+defaults delete com.pwegroup.pwelumenbar
+rm -rf ~/Library/Logs/"PWE Lumen Bar"
+```
+
 ---
 
 <sub>PWE · 天域出品 · PWE Group Pty Ltd</sub>

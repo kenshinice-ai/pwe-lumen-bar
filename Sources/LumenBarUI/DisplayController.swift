@@ -1250,8 +1250,23 @@ public final class DisplayController: ObservableObject {
 
     func removeHiDPIOverride(_ card: DisplayCard) {
         guard let plan = HiDPIOverride.plan(for: card.info) else { return }
+        removeHiDPI { HiDPIOverride.remove(plan) }
+    }
+
+    /// Overrides on disk, whether or not their monitors are attached. Read when Settings opens.
+    @Published private(set) var hidpiOverrides: [HiDPIOverride.Installed] = []
+
+    func refreshHiDPIOverrides() {
+        hidpiOverrides = HiDPIOverride.installed()
+    }
+
+    func removeHiDPIOverride(_ override: HiDPIOverride.Installed) {
+        removeHiDPI { HiDPIOverride.remove(override) }
+    }
+
+    private func removeHiDPI(_ remove: @escaping @Sendable () -> HiDPIOverride.InstallResult) {
         HardwareQueue.shared.run {
-            let result = HiDPIOverride.remove(plan)
+            let result = remove()
             DispatchQueue.main.async {
                 switch result {
                 case .installed:
@@ -1261,6 +1276,7 @@ public final class DisplayController: ObservableObject {
                 case .failed(let reason):
                     self.status = L10n.t("移除失败：\(reason)", "Could not remove it: \(reason)")
                 }
+                self.refreshHiDPIOverrides()
                 self.refresh()
             }
         }

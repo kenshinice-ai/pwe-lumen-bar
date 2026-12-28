@@ -57,7 +57,7 @@ public enum HiDPIOverride {
             entry(pixelWidth: Int($0.width) * 2, pixelHeight: Int($0.height) * 2)
         }
         let contents: [String: Any] = [
-            "DisplayProductName": "\(display.name) (HiDPI)",
+            "DisplayProductName": display.name + nameSuffix,
             "DisplayVendorID": Int(display.vendor),
             "DisplayProductID": Int(display.model),
             "scale-resolutions": entries,
@@ -85,6 +85,46 @@ public enum HiDPIOverride {
     /// display each time the panel opens, and a plan has to ask the monitor for its EDID.
     public static func isInstalled(for display: DisplayInfo) -> Bool {
         FileManager.default.fileExists(atPath: installPath(vendor: display.vendor, product: display.model))
+    }
+
+    /// An override this app wrote. It stays after the monitor is gone, so removing it cannot need
+    /// the monitor.
+    public struct Installed: Equatable, Identifiable, Sendable {
+        public let vendor: UInt32
+        public let product: UInt32
+        public let displayName: String
+        public var id: String { "\(vendor)-\(product)" }
+    }
+
+    /// What our own files are recognised by: other tools write to the same folder.
+    private static let nameSuffix = " (HiDPI)"
+
+    public static func installed() -> [Installed] { installed(in: folder) }
+
+    static func installed(in folder: String) -> [Installed] {
+        func number(_ name: String, after prefix: String) -> UInt32? {
+            guard name.hasPrefix(prefix) else { return nil }
+            return UInt32(name.dropFirst(prefix.count), radix: 16)
+        }
+        let files = FileManager.default
+        var found: [Installed] = []
+        for vendorFolder in (try? files.contentsOfDirectory(atPath: folder))?.sorted() ?? [] {
+            guard let vendor = number(vendorFolder, after: "DisplayVendorID-") else { continue }
+            for file in (try? files.contentsOfDirectory(atPath: folder + vendorFolder))?.sorted() ?? [] {
+                guard let product = number(file, after: "DisplayProductID-"),
+                      let data = files.contents(atPath: folder + vendorFolder + "/" + file),
+                      let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+                      let name = plist["DisplayProductName"] as? String, name.hasSuffix(nameSuffix) else { continue }
+                found.append(Installed(vendor: vendor, product: product,
+                                       displayName: String(name.dropLast(nameSuffix.count))))
+            }
+        }
+        return found
+    }
+
+    /// The path is built from the two numbers again, never taken from what was read off the disk.
+    public static func remove(_ override: Installed) -> InstallResult {
+        runAuthorized("/bin/rm -f '\(installPath(vendor: override.vendor, product: override.product))'")
     }
 
     public enum InstallResult {
