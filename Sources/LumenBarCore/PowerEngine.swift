@@ -65,10 +65,7 @@ public enum PowerEngine {
         // Never leave the machine without a screen someone can see.
         if !enabled {
             let online = DisplayRegistry.shared.onlineDisplays()
-            let candidates = online.filter { $0.id != display.id }.map {
-                RemainingDisplay(isMirror: $0.isMirrored, isDark: darkenedByDDC.contains($0.persistentKey),
-                                 name: $0.name)
-            }
+            let candidates = online.filter { $0.id != display.id }.map(remaining)
             switch assessRemaining(candidates) {
             case .lit: break
             case .none: return .refusedLastDisplay
@@ -171,18 +168,32 @@ public enum PowerEngine {
     public struct RemainingDisplay: Sendable {
         public let isMirror: Bool
         public let isDark: Bool
+        /// False for AirPlay, Sidecar and virtual displays. See `ConnectionType.isPhysical`.
+        public let isPhysical: Bool
         public let name: String
-        public init(isMirror: Bool, isDark: Bool, name: String) {
+        public init(isMirror: Bool, isDark: Bool, isPhysical: Bool = true, name: String) {
             self.isMirror = isMirror
             self.isDark = isDark
+            self.isPhysical = isPhysical
             self.name = name
         }
+        public init(_ info: DisplayInfo, isDark: Bool) {
+            self.init(isMirror: info.isMirrored, isDark: isDark,
+                      isPhysical: info.connection.isPhysical, name: info.name)
+        }
+        /// A lit, physical screen that is not just following another one.
+        public var givesPicture: Bool { isPhysical && !isMirror && !isDark }
     }
 
     public enum Remaining: Equatable, Sendable {
         case lit
         case none
         case onlyDark(name: String)
+    }
+
+    /// `display` as the rules here see it, including whether its backlight was cut over DDC.
+    public static func remaining(_ display: DisplayInfo) -> RemainingDisplay {
+        RemainingDisplay(display, isDark: darkenedByDDC.contains(display.persistentKey))
     }
 
     /// A mirror follows its source and cannot be relied on to stay; a display

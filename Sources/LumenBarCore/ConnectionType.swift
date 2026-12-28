@@ -25,6 +25,18 @@ public enum ConnectionType: Hashable, Sendable {
         }
     }
 
+    /// Whether this is a screen someone can be counted on to see.
+    ///
+    /// AirPlay, Sidecar and virtual displays are online like any other, and can vanish or show
+    /// nothing at all. `.unknown` counts as physical: it means the lookup failed, and refusing
+    /// every switch-off because of that would be the wrong way to fail.
+    public var isPhysical: Bool {
+        switch self {
+        case .builtIn, .wired, .unknown: return true
+        case .airPlay, .virtualDevice: return false
+        }
+    }
+
     public var label: String {
         switch self {
         case .builtIn: return L10n.t("内建", "Built-in")

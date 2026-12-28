@@ -406,18 +406,22 @@ public final class DisplayController: ObservableObject {
     /// record is persisted, that still holds after a relaunch.
     private func applyAutoDisconnect(among displays: [DisplayInfo]) {
         guard autoDisconnectBuiltIn else { return }
-        let externals = displays.filter { !$0.isBuiltin }
+        // "An external display" here means one that gives a picture. This rule has no 15-second
+        // confirmation behind it, so a virtual or AirPlay display must not set it off.
+        let hasExternalPicture = displays.contains {
+            !$0.isBuiltin && PowerEngine.remaining($0).givesPicture
+        }
         let builtIn = displays.first(where: \.isBuiltin)
         let autoRecord = offRecords.first { $0.reason == .automatic }
 
-        if !externals.isEmpty, let builtIn, autoRecord == nil {
+        if hasExternalPicture, let builtIn, autoRecord == nil {
             let slot = cards.firstIndex { $0.id == builtIn.id } ?? 0
             if case .ok = PowerEngine.setEnabled(false, display: builtIn) {
                 record(builtIn, reason: .automatic, slot: slot, among: displays)
                 status = L10n.t("检测到外接屏，已收起内建屏",
                                 "External display detected — the built-in panel was put away")
             }
-        } else if externals.isEmpty, let autoRecord {
+        } else if !hasExternalPicture, let autoRecord {
             // Through the same path as the button, so the record goes only once
             // the panel is seen to be back.
             turnOn(autoRecord)

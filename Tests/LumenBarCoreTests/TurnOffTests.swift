@@ -35,6 +35,26 @@ struct RemainingDisplayTests {
     }
 }
 
+@Suite("Only a lit, physical, unmirrored screen gives a picture")
+struct GivesPictureTests {
+    private func display(mirror: Bool = false, dark: Bool = false, physical: Bool = true) -> PowerEngine.RemainingDisplay {
+        .init(isMirror: mirror, isDark: dark, isPhysical: physical, name: "x")
+    }
+
+    @Test func aWiredScreenDoes() { #expect(display().givesPicture) }
+    @Test func aMirrorDoesNot() { #expect(!display(mirror: true).givesPicture) }
+    @Test func aDarkOneDoesNot() { #expect(!display(dark: true).givesPicture) }
+    @Test func aVirtualOneDoesNot() { #expect(!display(physical: false).givesPicture) }
+
+    @Test func whichConnectionsArePhysical() {
+        #expect(ConnectionType.builtIn.isPhysical)
+        #expect(ConnectionType.wired(transport: 3).isPhysical)
+        #expect(ConnectionType.unknown.isPhysical)
+        #expect(!ConnectionType.airPlay.isPhysical)
+        #expect(!ConnectionType.virtualDevice.isPhysical)
+    }
+}
+
 // MARK: - Whether a record still describes a display that is off
 
 @Suite("Off records retire only when their display is certainly back")
