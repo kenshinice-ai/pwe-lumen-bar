@@ -141,18 +141,40 @@ public final class AudioEngine {
         // output, whatever the name similarity.
         let candidates = devices.filter { !$0.isBuiltin }
 
-        if let exact = candidates.first(where: {
-            $0.name.caseInsensitiveCompare(display.name) == .orderedSame
-        }) { return exact }
+        // By the system's name: a display its owner renamed is still called what it was here.
+        let exact = candidates.filter { $0.name.caseInsensitiveCompare(display.systemName) == .orderedSame }
+        if exact.count > 1 {
+            let twins = DisplayRegistry.shared.onlineDisplays().filter {
+                !$0.isBuiltin && $0.systemName.caseInsensitiveCompare(display.systemName) == .orderedSame
+            }
+            let index = Self.pick(serial: display.serial, position: twins.firstIndex { $0.id == display.id } ?? 0,
+                                  uids: exact.map(\.uid))
+            return exact[index]
+        }
+        if let only = exact.first { return only }
 
         if let byName = candidates.first(where: {
-            $0.name.localizedCaseInsensitiveContains(display.name)
-                || display.name.localizedCaseInsensitiveContains($0.name)
+            $0.name.localizedCaseInsensitiveContains(display.systemName)
+                || display.systemName.localizedCaseInsensitiveContains($0.name)
         }) { return byName }
 
         // Last resort: a lone device on the video link itself.
         let onVideoLink = candidates.filter(\.isDisplayAttached)
         return onVideoLink.count == 1 ? onVideoLink[0] : nil
+    }
+
+    /// Which of several devices with the same name belongs to a display: the one whose UID holds
+    /// the display's serial, or else the one in the same position. Position is a guess, but it
+    /// gives two monitors two different devices, where taking the first gave both the same one.
+    static func pick(serial: UInt32, position: Int, uids: [String]) -> Int {
+        if serial > 9999 {
+            let forms = [String(serial), String(serial, radix: 16)]
+            let hits = uids.indices.filter { index in
+                forms.contains { uids[index].range(of: $0, options: .caseInsensitive) != nil }
+            }
+            if hits.count == 1 { return hits[0] }
+        }
+        return min(position, uids.count - 1)
     }
 
     // MARK: - The device that is actually playing

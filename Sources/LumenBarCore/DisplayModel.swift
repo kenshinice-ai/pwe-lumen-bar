@@ -158,7 +158,10 @@ public enum VolumeChannel: String, Sendable {
 
 public struct DisplayInfo: Identifiable, Hashable {
     public let id: CGDirectDisplayID
+    /// What to show: the name the person gave it, or the system's.
     public let name: String
+    /// The system's own name, whatever the display was renamed to. For matching, never for show.
+    public let systemName: String
     public let isBuiltin: Bool
     public let isMain: Bool
     public let vendor: UInt32
@@ -172,12 +175,12 @@ public struct DisplayInfo: Identifiable, Hashable {
     public let mirrorSource: CGDirectDisplayID
     public let connection: ConnectionType
 
-    public init(id: CGDirectDisplayID, name: String, isBuiltin: Bool, isMain: Bool,
+    public init(id: CGDirectDisplayID, name: String, systemName: String? = nil, isBuiltin: Bool, isMain: Bool,
                 vendor: UInt32, model: UInt32, serial: UInt32, unitNumber: UInt32,
                 bounds: CGRect, rotation: Rotation, backingScale: CGFloat,
                 currentMode: DisplayMode?, mirrorSource: CGDirectDisplayID,
                 connection: ConnectionType = .unknown) {
-        self.id = id; self.name = name; self.isBuiltin = isBuiltin; self.isMain = isMain
+        self.id = id; self.name = name; self.systemName = systemName ?? name; self.isBuiltin = isBuiltin; self.isMain = isMain
         self.vendor = vendor; self.model = model; self.serial = serial
         self.unitNumber = unitNumber; self.bounds = bounds; self.rotation = rotation
         self.backingScale = backingScale; self.currentMode = currentMode

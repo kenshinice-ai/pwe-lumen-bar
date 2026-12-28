@@ -50,6 +50,7 @@ public final class DisplayRegistry {
             return DisplayInfo(
                 id: id,
                 name: DisplayNameStore.shared.name(forKey: key) ?? systemName,
+                systemName: systemName,
                 isBuiltin: CGDisplayIsBuiltin(id) == 1,
                 isMain: CGDisplayIsMain(id) == 1,
                 vendor: CGDisplayVendorNumber(id),
