@@ -104,7 +104,7 @@
     <text x="606" y="254">Volume down</text>
     <text x="606" y="280">Toggle mute</text>
     <text x="606" y="306">Capture this display</text>
-    <text x="606" y="332">Turn this display off / on</text>
+    <text x="606" y="332">Turn display off / on</text>
   </g>
   <g>
     <rect x="834" y="162" width="110" height="20" rx="5" fill="#FFFFFF" stroke="#C7C7CC"/><text x="889" y="176" text-anchor="middle" class="ts" fill="#1D1D1F">⌃⌥↑</text>

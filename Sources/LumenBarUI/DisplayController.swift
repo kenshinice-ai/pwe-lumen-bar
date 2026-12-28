@@ -1440,9 +1440,17 @@ public final class DisplayController: ObservableObject {
         }
     }
 
+    /// One key, there and back: with a display switched off by hand, it lights the last of them
+    /// again. The one under the pointer cannot be it, because a display that is off has no pointer.
     func sleepUnderCursor() {
-        guard let card = cardUnderCursor() else { return }
-        toggleSleep(card)
+        let card = cardUnderCursor()
+        if let card, card.isAsleep { return toggleSleep(card) }
+        // The built-in panel put away by the rule is where it was asked to be.
+        if let last = offRecords.filter({ $0.reason != .automatic }).max(by: { $0.date < $1.date }) {
+            settleUnanswered()
+            return turnOn(last)
+        }
+        if let card { turnOff(card) }
     }
 
     // MARK: - Ambient follow

@@ -397,7 +397,7 @@ on the right, with what rebinding looks like.
    | Volume down | `⌃⌥←` |
    | Mute toggle | `⌃⌥M` |
    | Capture this display | `⌃⌥S` |
-   | Sleep / wake this display | `⌃⌥P` |
+   | Turn display off / on (press again to light the last one switched off) | `⌃⌥P` |
 
 6. **System** — what you are running on (macOS version + chip) and an
    **interface self-check**: whether every private interface PWE Lumen Bar depends on is

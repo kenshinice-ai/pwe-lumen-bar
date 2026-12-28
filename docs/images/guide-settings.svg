@@ -104,7 +104,7 @@
     <text x="606" y="254">音量减</text>
     <text x="606" y="280">静音开关</text>
     <text x="606" y="306">截图这块屏</text>
-    <text x="606" y="332">关闭/唤醒这块屏</text>
+    <text x="606" y="332">熄屏 / 点亮</text>
   </g>
   <g>
     <rect x="834" y="162" width="110" height="20" rx="5" fill="#FFFFFF" stroke="#C7C7CC"/><text x="889" y="176" text-anchor="middle" class="ts" fill="#1D1D1F">⌃⌥↑</text>

@@ -78,7 +78,7 @@ final class HotKeyCenter {
             case .volumeDown: return L10n.t("音量减", "Volume down")
             case .muteToggle: return L10n.t("静音开关", "Toggle mute")
             case .capture: return L10n.t("截图这块屏", "Capture this display")
-            case .sleepDisplay: return L10n.t("关闭/唤醒这块屏", "Turn this display off / on")
+            case .sleepDisplay: return L10n.t("熄屏 / 点亮", "Turn display off / on")
             }
         }
     }
