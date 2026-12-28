@@ -646,11 +646,16 @@ public final class DisplayController: ObservableObject {
         refresh()
     }
 
+    private var lastOnline: Set<CGDirectDisplayID> = []
+
     private func handleReconfiguration() {
         payOwedReverts()
         enforceProtection()
         DDCRegistry.shared.invalidate()
         BrightnessEngine.shared.invalidate()
+        let online = Set(DisplayRegistry.shared.onlineDisplays().map(\.id))
+        if online != lastOnline { didNotComeBack = [] }
+        lastOnline = online
         // Gamma tables are wiped by any mode change; put software dimming back.
         HardwareQueue.shared.run { BrightnessEngine.shared.reapplySoftwareDimming() }
         keepAPicture()
@@ -1419,6 +1424,7 @@ public final class DisplayController: ObservableObject {
                         self.notes[record.key] = note
                     }
                 } else {
+                    if !asleep { self.didNotComeBack.insert(record.id) }
                     // Keep the record: it is still the only way back. Say why it
                     // did not work, on the row, where the button was pressed.
                     self.say(asleep
@@ -1518,13 +1524,18 @@ public final class DisplayController: ObservableObject {
         }
     }
 
+    /// Records that were tried and failed since the displays last changed. An unplugged monitor keeps
+    /// its row, and would otherwise hold the shortcut for good.
+    private var didNotComeBack: Set<String> = []
+
     /// One key, there and back: with a display switched off by hand, it lights the last of them
     /// again. The one under the pointer cannot be it, because a display that is off has no pointer.
     func sleepUnderCursor() {
         let card = cardUnderCursor()
         if let card, card.isAsleep { return toggleSleep(card) }
         // The built-in panel put away by the rule is where it was asked to be.
-        if let last = offRecords.filter({ $0.reason != .automatic }).max(by: { $0.date < $1.date }) {
+        let candidates = offRecords.filter { $0.reason != .automatic && !didNotComeBack.contains($0.id) }
+        if let last = candidates.max(by: { $0.date < $1.date }) {
             settleUnanswered()
             return turnOn(last)
         }
