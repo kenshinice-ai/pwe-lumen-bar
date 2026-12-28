@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 930" width="1100" height="930" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'WenQuanYi Zen Hei', sans-serif">
+<title id="t">审计总览</title>
+<desc id="d">41 条发现按级别排列：3 条 P0、18 条 P1、20 条 P2</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6270"/></marker></defs>
+<rect width="1100" height="930" fill="#F7F5F2"/>
+<rect x="0" y="0" width="1100" height="74" rx="0" fill="#0E1729" stroke="#0E1729" stroke-width="1"/>
+<text x="32" y="34" font-size="22" fill="#FFFFFF" font-weight="600">审计总览：41 条发现</text>
+<text x="32" y="58" font-size="13.5" fill="#B9C0CE">安全网有三个洞，可能让人没画面，先补；其余多是「按了没用」</text>
+<text x="1068" y="34" font-size="13" fill="#F5B335" font-weight="600" text-anchor="end">PWE Lumen Bar 1.2.2</text>
+<text x="1068" y="56" font-size="12.5" fill="#B9C0CE" text-anchor="end">2026-12-29</text>
+<rect x="32" y="94" width="148.907" height="22" rx="11.0" fill="#B3261E" stroke="#B3261E" stroke-width="1"/>
+<text x="106.454" y="109.68" font-size="13" fill="#FFFFFF" font-weight="600" text-anchor="middle">P0 · 3 条 · 可能没画面</text>
+<rect x="32" y="126" width="333.333" height="142" rx="10" fill="#FFFFFF" stroke="#B3261E" stroke-width="1.5"/>
+<text x="48" y="154" font-size="15" fill="#B3261E" font-weight="600">A1</text>
+<text x="78" y="154" font-size="15.5" fill="#0C0A09" font-weight="600">拔线后，没人点亮内建屏</text>
+<text x="48" y="182" font-size="14" fill="#0C0A09">手动熄掉内建屏再拔外接屏，app 不会把它点</text>
+<text x="48" y="203" font-size="14" fill="#0C0A09">亮。系统会不会，待真机。</text>
+<text x="48" y="252" font-size="12" fill="#5B6270">DisplayController.swift:407</text>
+<rect x="383.333" y="126" width="333.333" height="142" rx="10" fill="#FFFFFF" stroke="#B3261E" stroke-width="1.5"/>
+<text x="399.333" y="154" font-size="15" fill="#B3261E" font-weight="600">A2</text>
+<text x="429.333" y="154" font-size="15.5" fill="#0C0A09" font-weight="600">虚拟屏被当成「亮着的屏」</text>
+<text x="399.333" y="182" font-size="14" fill="#0C0A09">开着自动收起，再开虚拟屏或 AirPlay，内建屏</text>
+<text x="399.333" y="203" font-size="14" fill="#0C0A09">就会熄灭。</text>
+<text x="399.333" y="252" font-size="12" fill="#5B6270">PowerEngine.swift:66</text>
+<rect x="734.667" y="126" width="333.333" height="142" rx="10" fill="#FFFFFF" stroke="#B3261E" stroke-width="1.5"/>
+<text x="750.667" y="154" font-size="15" fill="#B3261E" font-weight="600">A3</text>
+<text x="780.667" y="154" font-size="15.5" fill="#0C0A09" font-weight="600">连试两档分辨率，回滚错</text>
+<text x="750.667" y="182" font-size="14" fill="#0C0A09">不点保留，最后停在一个从没确认过的分辨率</text>
+<text x="750.667" y="203" font-size="14" fill="#0C0A09">上。</text>
+<text x="750.667" y="252" font-size="12" fill="#5B6270">ConfirmRevertPanel.swift:53</text>
+<rect x="32" y="290" width="184.394" height="22" rx="11.0" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="124.197" y="305.68" font-size="13" fill="#FFFFFF" font-weight="600" text-anchor="middle">P1 · 18 条 · 功能做错或说错</text>
+<rect x="32" y="322" width="1036" height="316" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="50" y="352" font-size="13.5" fill="#A16207" font-weight="600">A4</text>
+<text x="98" y="352" font-size="14.5" fill="#0C0A09">没确认的分辨率已经写成永久</text>
+<text x="50" y="384.5" font-size="13.5" fill="#A16207" font-weight="600">B1</text>
+<text x="98" y="384.5" font-size="14.5" fill="#0C0A09">收起后点「重新点亮」，亮一下又灭</text>
+<text x="50" y="417" font-size="13.5" fill="#A16207" font-weight="600">B2</text>
+<text x="98" y="417" font-size="14.5" fill="#0C0A09">两台同型号，熄错那一台</text>
+<text x="50" y="449.5" font-size="13.5" fill="#A16207" font-weight="600">B3</text>
+<text x="98" y="449.5" font-size="14.5" fill="#0C0A09">改名后，音量滑块配错设备</text>
+<text x="50" y="482" font-size="13.5" fill="#A16207" font-weight="600">B4</text>
+<text x="98" y="482" font-size="14.5" fill="#0C0A09">主打场景里，静音键没用</text>
+<text x="50" y="514.5" font-size="13.5" fill="#A16207" font-weight="600">B5</text>
+<text x="98" y="514.5" font-size="14.5" fill="#0C0A09">刷新按钮不会重新检测 DDC</text>
+<text x="50" y="547" font-size="13.5" fill="#A16207" font-weight="600">B6</text>
+<text x="98" y="547" font-size="14.5" fill="#0C0A09">打开面板就拖，滑块弹回去</text>
+<text x="50" y="579.5" font-size="13.5" fill="#A16207" font-weight="600">B7</text>
+<text x="98" y="579.5" font-size="14.5" fill="#0C0A09">DDC 通道靠数顺序，会数错</text>
+<text x="50" y="612" font-size="13.5" fill="#A16207" font-weight="600">B8</text>
+<text x="98" y="612" font-size="14.5" fill="#0C0A09">分辨率只记编号，编号会变</text>
+<text x="568" y="352" font-size="13.5" fill="#A16207" font-weight="600">B9</text>
+<text x="616" y="352" font-size="14.5" fill="#0C0A09">竖屏场景的位置会摆错</text>
+<text x="568" y="384.5" font-size="13.5" fill="#A16207" font-weight="600">B10</text>
+<text x="616" y="384.5" font-size="14.5" fill="#0C0A09">每次启动把音量拉回旧值</text>
+<text x="568" y="417" font-size="13.5" fill="#A16207" font-weight="600">B11</text>
+<text x="616" y="417" font-size="14.5" fill="#0C0A09">授权说明一闪就没</text>
+<text x="568" y="449.5" font-size="13.5" fill="#A16207" font-weight="600">B12</text>
+<text x="616" y="449.5" font-size="14.5" fill="#0C0A09">开机启动待批准时，自己取消</text>
+<text x="568" y="482" font-size="13.5" fill="#A16207" font-weight="600">B13</text>
+<text x="616" y="482" font-size="14.5" fill="#0C0A09">重命名：留空不恢复，不改反而丢</text>
+<text x="568" y="514.5" font-size="13.5" fill="#A16207" font-weight="600">D8</text>
+<text x="616" y="514.5" font-size="14.5" fill="#0C0A09">强制 HiDPI 没有实测记录</text>
+<text x="568" y="547" font-size="13.5" fill="#A16207" font-weight="600">D9</text>
+<text x="616" y="547" font-size="14.5" fill="#0C0A09">开源仓库，外人构建不了</text>
+<text x="568" y="579.5" font-size="13.5" fill="#A16207" font-weight="600">D10</text>
+<text x="616" y="579.5" font-size="14.5" fill="#0C0A09">带了 Sparkle，没带许可声明</text>
+<text x="568" y="612" font-size="13.5" fill="#A16207" font-weight="600">D11</text>
+<text x="616" y="612" font-size="14.5" fill="#0C0A09">英文 README 说断电「可逆」</text>
+<line x1="550" y1="338" x2="550" y2="622" stroke="#E3DFD8" stroke-width="1"/>
+<rect x="32" y="660" width="198.044" height="22" rx="11.0" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="131.022" y="675.68" font-size="13" fill="#FFFFFF" font-weight="600" text-anchor="middle">P2 · 20 条 · 体验、性能、维护</text>
+<rect x="32" y="692" width="333.333" height="146" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="48" y="720" font-size="14.5" fill="#0C0A09" font-weight="600">用户这边 · C1–C11</text>
+<text x="48" y="746" font-size="13.5" fill="#5B6270">快捷键熄了点不回来；截图没有回应；两个名字</text>
+<text x="48" y="766.25" font-size="13.5" fill="#5B6270">同一个动作；跟随会盖掉手动调的亮度；滑块没</text>
+<text x="48" y="786.5" font-size="13.5" fill="#5B6270">有读屏名字；没有卸载说明。</text>
+<rect x="383.333" y="692" width="333.333" height="146" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="399.333" y="720" font-size="14.5" fill="#0C0A09" font-weight="600">代码这边 · D1–D7</text>
+<text x="399.333" y="746" font-size="13.5" fill="#5B6270">开面板读太多次硬件；拖滑块每步先读一次；5</text>
+<text x="399.333" y="766.25" font-size="13.5" fill="#5B6270">秒一次轮询；没加锁的共享状态；13 个测试，没</text>
+<text x="399.333" y="786.5" font-size="13.5" fill="#5B6270">有自动构建。</text>
+<rect x="734.667" y="692" width="333.333" height="146" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="750.667" y="720" font-size="14.5" fill="#0C0A09" font-weight="600">文档和仓库 · D12–D13</text>
+<text x="750.667" y="746" font-size="13.5" fill="#5B6270">10 处文档落后于代码；GitHub 仓库没有简介；不</text>
+<text x="750.667" y="766.25" font-size="13.5" fill="#5B6270">在 Homebrew 里，也没写原因。</text>
+<rect x="32" y="858" width="1036" height="48" rx="10" fill="#EAF3EC" stroke="#CFE3D5" stroke-width="1"/>
+<text x="48" y="888" font-size="14.5" fill="#2E7D4F" font-weight="600">别碰坏：做不到就说做不到 · 看见屏回来才算点亮 · 音量键跟声音走 · 更新要签名、默认关</text>
+</svg>

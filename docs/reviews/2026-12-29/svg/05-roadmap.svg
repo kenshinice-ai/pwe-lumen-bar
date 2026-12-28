@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" width="1100" height="800" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'WenQuanYi Zen Hei', sans-serif">
+<title id="t">先后顺序</title>
+<desc id="d">五个批次，批次 2 和 3 可以并行</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6270"/></marker></defs>
+<rect width="1100" height="800" fill="#F7F5F2"/>
+<rect x="0" y="0" width="1100" height="74" rx="0" fill="#0E1729" stroke="#0E1729" stroke-width="1"/>
+<text x="32" y="34" font-size="22" fill="#FFFFFF" font-weight="600">先后顺序</text>
+<text x="32" y="58" font-size="13.5" fill="#B9C0CE">先确认，再补洞，再对齐，最后打磨；都还没有开始</text>
+<text x="1068" y="34" font-size="13" fill="#F5B335" font-weight="600" text-anchor="end">PWE Lumen Bar 1.2.2</text>
+<text x="1068" y="56" font-size="12.5" fill="#B9C0CE" text-anchor="end">2026-12-29</text>
+<rect x="32" y="96" width="330" height="300" rx="10" fill="#FFFFFF" stroke="#0E1729" stroke-width="1.6"/>
+<rect x="32" y="96" width="330" height="40" rx="10" fill="#0E1729" stroke="#0E1729" stroke-width="1"/>
+<rect x="32" y="118" width="330" height="18" rx="0" fill="#0E1729" stroke="#0E1729" stroke-width="1"/>
+<text x="48" y="122" font-size="14.5" fill="#FFFFFF" font-weight="600">批次 0</text>
+<text x="346" y="122" font-size="12.5" fill="#F3EFE8" text-anchor="end">Lee</text>
+<text x="48" y="162" font-size="16" fill="#0C0A09" font-weight="600">真机确认，不改代码</text>
+<text x="48" y="188" font-size="13.5" fill="#0C0A09">· 拔线后内建屏亮不亮</text>
+<text x="48" y="213.9" font-size="13.5" fill="#0C0A09">· 睡眠中拔线再开盖</text>
+<text x="48" y="239.8" font-size="13.5" fill="#0C0A09">· 随航、虚拟屏报成什么</text>
+<text x="48" y="265.7" font-size="13.5" fill="#0C0A09">· 模式编号会不会变</text>
+<text x="48" y="291.6" font-size="13.5" fill="#0C0A09">· Philips 的静音码</text>
+<line x1="48" y1="362" x2="346" y2="362" stroke="#E3DFD8" stroke-width="1"/>
+<text x="48" y="383" font-size="13" fill="#0E1729" font-weight="600">过关：五项都有记录</text>
+<rect x="400" y="96" width="668" height="300" rx="10" fill="#FFFFFF" stroke="#B3261E" stroke-width="1.6"/>
+<rect x="400" y="96" width="668" height="40" rx="10" fill="#B3261E" stroke="#B3261E" stroke-width="1"/>
+<rect x="400" y="118" width="668" height="18" rx="0" fill="#B3261E" stroke="#B3261E" stroke-width="1"/>
+<text x="416" y="122" font-size="14.5" fill="#FFFFFF" font-weight="600">批次 1 · 1.2.3</text>
+<text x="1052" y="122" font-size="12.5" fill="#F3EFE8" text-anchor="end">接手会话</text>
+<text x="416" y="162" font-size="16" fill="#0C0A09" font-weight="600">只修「没画面」和「点了没用」</text>
+<rect x="416" y="174" width="25.9945" height="19" rx="9.5" fill="#B3261E" stroke="#B3261E" stroke-width="1"/>
+<text x="428.997" y="187.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">A1</text>
+<text x="449.995" y="188" font-size="13.5" fill="#0C0A09">没有亮着的真屏，就点亮熄掉的屏</text>
+<rect x="416" y="199.9" width="25.9945" height="19" rx="9.5" fill="#B3261E" stroke="#B3261E" stroke-width="1"/>
+<text x="428.997" y="213.7" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">A2</text>
+<text x="449.995" y="213.9" font-size="13.5" fill="#0C0A09">虚拟屏、AirPlay 不算亮着，也不触发收起</text>
+<rect x="416" y="225.8" width="25.9945" height="19" rx="9.5" fill="#B3261E" stroke="#B3261E" stroke-width="1"/>
+<text x="428.997" y="239.6" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">A3</text>
+<rect x="445.995" y="225.8" width="25.9945" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="458.992" y="239.6" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">A4</text>
+<text x="479.989" y="239.8" font-size="13.5" fill="#0C0A09">一块屏只记一个最初的样子，退出时回滚</text>
+<rect x="416" y="251.7" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="429.358" y="265.5" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B1</text>
+<rect x="446.716" y="251.7" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="460.075" y="265.5" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B2</text>
+<text x="481.433" y="265.7" font-size="13.5" fill="#0C0A09">重新点亮要算数；两台一样的按对那一台</text>
+<rect x="416" y="277.6" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="429.358" y="291.4" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B4</text>
+<text x="450.716" y="291.6" font-size="13.5" fill="#0C0A09">静音补上 DDC</text>
+<rect x="416" y="303.5" width="34.4396" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="433.22" y="317.3" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D10</text>
+<rect x="454.44" y="303.5" width="34.4396" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="471.659" y="317.3" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D11</text>
+<text x="496.879" y="317.5" font-size="13.5" fill="#0C0A09">补 Sparkle 许可；改掉「两种都可逆」</text>
+<line x1="416" y1="362" x2="1052" y2="362" stroke="#E3DFD8" stroke-width="1"/>
+<text x="416" y="383" font-size="13" fill="#B3261E" font-weight="600">过关：新测试全过，真机走完四条</text>
+<line x1="362" y1="246" x2="396" y2="246" stroke="#5B6270" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="32" y="436" width="520" height="322" rx="10" fill="#FFFFFF" stroke="#A16207" stroke-width="1.6"/>
+<rect x="32" y="436" width="520" height="40" rx="10" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<rect x="32" y="458" width="520" height="18" rx="0" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="48" y="462" font-size="14.5" fill="#FFFFFF" font-weight="600">批次 2 · 1.3.0</text>
+<text x="536" y="462" font-size="12.5" fill="#F3EFE8" text-anchor="end">接手会话</text>
+<text x="48" y="502" font-size="16" fill="#0C0A09" font-weight="600">功能和说明对上</text>
+<rect x="48" y="514" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="61.3582" y="527.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B3</text>
+<rect x="78.7164" y="514" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="92.0746" y="527.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B7</text>
+<text x="113.433" y="528" font-size="13.5" fill="#0C0A09">认屏：音频按系统名，DDC 按 EDID</text>
+<rect x="48" y="539.9" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="61.3582" y="553.7" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B5</text>
+<rect x="78.7164" y="539.9" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="92.0746" y="553.7" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B6</text>
+<text x="113.433" y="553.9" font-size="13.5" fill="#0C0A09">刷新按钮真的重测；拖动不弹回</text>
+<rect x="48" y="565.8" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="61.3582" y="579.6" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B8</text>
+<rect x="78.7164" y="565.8" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="92.0746" y="579.6" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B9</text>
+<text x="113.433" y="579.8" font-size="13.5" fill="#0C0A09">分辨率记尺寸，不记编号；场景改顺序</text>
+<rect x="48" y="591.7" width="33.9557" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="64.9778" y="605.5" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B10</text>
+<text x="89.9557" y="605.7" font-size="13.5" fill="#0C0A09">启动时不动音量</text>
+<rect x="48" y="617.6" width="33.9557" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="64.9778" y="631.4" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B11</text>
+<rect x="85.9557" y="617.6" width="33.9557" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="102.933" y="631.4" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B12</text>
+<rect x="123.911" y="617.6" width="33.9557" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="140.889" y="631.4" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B13</text>
+<text x="165.867" y="631.6" font-size="13.5" fill="#0C0A09">三处设置里的说明</text>
+<rect x="48" y="643.5" width="26.7164" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="61.3582" y="657.3" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">C1</text>
+<rect x="78.7164" y="643.5" width="26.7164" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="92.0746" y="657.3" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">C2</text>
+<rect x="109.433" y="643.5" width="26.7164" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="122.791" y="657.3" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">C3</text>
+<text x="144.149" y="657.5" font-size="13.5" fill="#0C0A09">快捷键能来回，结果看得见</text>
+<line x1="48" y1="724" x2="536" y2="724" stroke="#E3DFD8" stroke-width="1"/>
+<text x="48" y="745" font-size="13" fill="#A16207" font-weight="600">过关：每条都有对应的一次真机操作</text>
+<rect x="580" y="436" width="236" height="322" rx="10" fill="#FFFFFF" stroke="#2E7D4F" stroke-width="1.6"/>
+<rect x="580" y="436" width="236" height="40" rx="10" fill="#2E7D4F" stroke="#2E7D4F" stroke-width="1"/>
+<rect x="580" y="458" width="236" height="18" rx="0" fill="#2E7D4F" stroke="#2E7D4F" stroke-width="1"/>
+<text x="596" y="462" font-size="14.5" fill="#FFFFFF" font-weight="600">批次 3</text>
+<text x="800" y="462" font-size="12.5" fill="#F3EFE8" text-anchor="end">可并行</text>
+<text x="596" y="502" font-size="16" fill="#0C0A09" font-weight="600">文档和开源</text>
+<rect x="596" y="514" width="27.2004" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="609.6" y="527.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D9</text>
+<text x="631.2" y="528" font-size="13.5" fill="#0C0A09">外人能构建</text>
+<rect x="596" y="539.9" width="27.2004" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="609.6" y="553.7" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D6</text>
+<text x="631.2" y="553.9" font-size="13.5" fill="#0C0A09">自动构建</text>
+<rect x="596" y="565.8" width="34.4396" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="613.22" y="579.6" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D12</text>
+<text x="638.44" y="579.8" font-size="13.5" fill="#0C0A09">文档 10 处</text>
+<rect x="596" y="591.7" width="33.9557" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="612.978" y="605.5" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">C11</text>
+<text x="637.956" y="605.7" font-size="13.5" fill="#0C0A09">卸载说明</text>
+<rect x="596" y="617.6" width="27.2004" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="609.6" y="631.4" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D8</text>
+<text x="631.2" y="631.6" font-size="13.5" fill="#0C0A09">HiDPI 实测</text>
+<rect x="596" y="643.5" width="34.4396" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="613.22" y="657.3" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D13</text>
+<text x="638.44" y="657.5" font-size="13.5" fill="#0C0A09">仓库简介</text>
+<line x1="596" y1="724" x2="800" y2="724" stroke="#E3DFD8" stroke-width="1"/>
+<text x="596" y="745" font-size="13" fill="#2E7D4F" font-weight="600">过关：干净克隆能构建</text>
+<rect x="844" y="436" width="224" height="322" rx="10" fill="#FFFFFF" stroke="#5B6270" stroke-width="1.6"/>
+<rect x="844" y="436" width="224" height="40" rx="10" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<rect x="844" y="458" width="224" height="18" rx="0" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="860" y="462" font-size="14.5" fill="#FFFFFF" font-weight="600">批次 4</text>
+<text x="1052" y="462" font-size="12.5" fill="#F3EFE8" text-anchor="end">随后</text>
+<text x="860" y="502" font-size="16" fill="#0C0A09" font-weight="600">流畅、省电</text>
+<rect x="860" y="514" width="27.2004" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="873.6" y="527.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D1</text>
+<rect x="891.2" y="514" width="27.2004" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="904.801" y="527.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D2</text>
+<text x="926.401" y="528" font-size="13.5" fill="#0C0A09">少读硬件</text>
+<rect x="860" y="539.9" width="27.2004" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="873.6" y="553.7" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D3</text>
+<text x="895.2" y="553.9" font-size="13.5" fill="#0C0A09">不卡界面</text>
+<rect x="860" y="565.8" width="27.2004" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="873.6" y="579.6" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D4</text>
+<text x="895.2" y="579.8" font-size="13.5" fill="#0C0A09">少轮询</text>
+<rect x="860" y="591.7" width="27.2004" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="873.6" y="605.5" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">D5</text>
+<text x="895.2" y="605.7" font-size="13.5" fill="#0C0A09">加锁</text>
+<rect x="860" y="617.6" width="26.7164" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="873.358" y="631.4" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">C4</text>
+<text x="894.716" y="631.6" font-size="13.5" fill="#0C0A09">跟随听话</text>
+<rect x="860" y="643.5" width="26.7164" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="873.358" y="657.3" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">C5</text>
+<text x="894.716" y="657.5" font-size="13.5" fill="#0C0A09">读屏</text>
+<text x="860" y="683.4" font-size="13.5" fill="#0C0A09">其余小改：C6–C10、D7</text>
+<line x1="860" y1="724" x2="1052" y2="724" stroke="#E3DFD8" stroke-width="1"/>
+<text x="860" y="745" font-size="13" fill="#5B6270" font-weight="600">过关：读屏走一遍</text>
+<line x1="560" y1="396" x2="440" y2="432" stroke="#5B6270" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="698" y1="396" x2="698" y2="432" stroke="#5B6270" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="816" y1="600" x2="841" y2="600" stroke="#5B6270" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="32" y="784" font-size="13" fill="#5B6270">每一版都要 Lee 用自己的证书签名、公证，再由工具站发布。</text>
+</svg>

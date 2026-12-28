@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1130" width="1100" height="1130" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'WenQuanYi Zen Hei', sans-serif">
+<title id="t">界面改动</title>
+<desc id="d">四处界面的现在和改后示意</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6270"/></marker></defs>
+<rect width="1100" height="1130" fill="#F7F5F2"/>
+<rect x="0" y="0" width="1100" height="74" rx="0" fill="#0E1729" stroke="#0E1729" stroke-width="1"/>
+<text x="32" y="34" font-size="22" fill="#FFFFFF" font-weight="600">界面改动：四处示意</text>
+<text x="32" y="58" font-size="13.5" fill="#B9C0CE">示意图，不是真机截图；控件样式沿用系统，不加品牌色</text>
+<text x="1068" y="34" font-size="13" fill="#F5B335" font-weight="600" text-anchor="end">PWE Lumen Bar 1.2.2</text>
+<text x="1068" y="56" font-size="12.5" fill="#B9C0CE" text-anchor="end">2026-12-29</text>
+<rect x="32" y="96" width="33.9557" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="48.9778" y="109.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B11</text>
+<text x="75.9557" y="111" font-size="17" fill="#0C0A09" font-weight="600">接管媒体键，但还没有权限</text>
+<text x="1068" y="111" font-size="13.5" fill="#5B6270" text-anchor="end">说明要留到用户看完</text>
+<rect x="32" y="124" width="510" height="176" rx="10" fill="#EFECE6" stroke="#B3261E" stroke-width="1.4"/>
+<text x="48" y="148" font-size="13.5" fill="#B3261E" font-weight="600">现在</text>
+<rect x="558" y="124" width="510" height="176" rx="10" fill="#EFECE6" stroke="#2E7D4F" stroke-width="1.4"/>
+<text x="574" y="148" font-size="13.5" fill="#2E7D4F" font-weight="600">改后</text>
+<rect x="50" y="160" width="474" height="60" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="66" y="196" font-size="14.5" fill="#0C0A09">接管这些按键</text>
+<rect x="576" y="160" width="474" height="122" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="592" y="196" font-size="14.5" fill="#0C0A09">接管这些按键</text>
+<rect x="470" y="179" width="38" height="22" rx="11" fill="#C9CCD3" stroke="none" stroke-width="1"/>
+<circle cx="481" cy="190" r="9" fill="#fff"/>
+<text x="66" y="248" font-size="13.5" fill="#5B6270">开关自己弹回去，橙色说明出现一瞬就消失。</text>
+<rect x="996" y="179" width="38" height="22" rx="11" fill="#C9CCD3" stroke="none" stroke-width="1"/>
+<circle cx="1007" cy="190" r="9" fill="#fff"/>
+<text x="592" y="226" font-size="13.5" fill="#A16207">需要「辅助功能」权限。在系统弹窗里允许，</text>
+<text x="592" y="246" font-size="13.5" fill="#A16207">这里会自动打开。</text>
+<rect x="930.44" y="240" width="103.56" height="26" rx="6" fill="#EEF0F3" stroke="#D5D8DE" stroke-width="1"/>
+<text x="982.22" y="257.7" font-size="13" fill="#0C0A09" text-anchor="middle">打开系统设置</text>
+<rect x="32" y="328" width="26.7164" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="45.3582" y="341.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B1</text>
+<rect x="62.7164" y="328" width="25.9945" height="19" rx="9.5" fill="#B3261E" stroke="#B3261E" stroke-width="1"/>
+<text x="75.7137" y="341.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">A1</text>
+<text x="98.7109" y="343" font-size="17" fill="#0C0A09" font-weight="600">内建屏被收起后的那一行</text>
+<text x="1068" y="343" font-size="13.5" fill="#5B6270" text-anchor="end">按钮要算数</text>
+<rect x="32" y="356" width="510" height="176" rx="10" fill="#EFECE6" stroke="#B3261E" stroke-width="1.4"/>
+<text x="48" y="380" font-size="13.5" fill="#B3261E" font-weight="600">现在</text>
+<rect x="558" y="356" width="510" height="176" rx="10" fill="#EFECE6" stroke="#2E7D4F" stroke-width="1.4"/>
+<text x="574" y="380" font-size="13.5" fill="#2E7D4F" font-weight="600">改后</text>
+<rect x="50" y="392" width="474" height="66" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="66" y="420" font-size="14.5" fill="#0C0A09" font-weight="600">内建显示器</text>
+<text x="66" y="442" font-size="13" fill="#5B6270">已收起，拔掉外接屏后自己亮</text>
+<rect x="430.96" y="412" width="77.04" height="26" rx="6" fill="#DDF0E3" stroke="#DDF0E3" stroke-width="1"/>
+<text x="469.48" y="429.7" font-size="13" fill="#1F5E39" text-anchor="middle">重新点亮</text>
+<text x="66" y="486" font-size="13.5" fill="#5B6270">点了亮一下，马上又被规则收起。</text>
+<rect x="576" y="392" width="474" height="96" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="592" y="420" font-size="14.5" fill="#0C0A09" font-weight="600">内建显示器</text>
+<text x="592" y="442" font-size="13" fill="#5B6270">已收起，拔掉外接屏后自己亮</text>
+<rect x="956.96" y="412" width="77.04" height="26" rx="6" fill="#DDF0E3" stroke="#DDF0E3" stroke-width="1"/>
+<text x="995.48" y="429.7" font-size="13" fill="#1F5E39" text-anchor="middle">重新点亮</text>
+<text x="592" y="470" font-size="13" fill="#2E7D4F">点亮后这次不再收起，下次接上外接屏才恢复。</text>
+<rect x="32" y="560" width="26.7164" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="45.3582" y="573.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">C2</text>
+<rect x="62.7164" y="560" width="26.7164" height="19" rx="9.5" fill="#5B6270" stroke="#5B6270" stroke-width="1"/>
+<text x="76.0746" y="573.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">C1</text>
+<text x="99.4328" y="575" font-size="17" fill="#0C0A09" font-weight="600">用快捷键截图、熄屏，面板没开</text>
+<text x="1068" y="575" font-size="13.5" fill="#5B6270" text-anchor="end">结果说在眼前的屏上</text>
+<rect x="32" y="588" width="510" height="196" rx="10" fill="#EFECE6" stroke="#B3261E" stroke-width="1.4"/>
+<text x="48" y="612" font-size="13.5" fill="#B3261E" font-weight="600">现在</text>
+<rect x="558" y="588" width="510" height="196" rx="10" fill="#EFECE6" stroke="#2E7D4F" stroke-width="1.4"/>
+<text x="574" y="612" font-size="13.5" fill="#2E7D4F" font-weight="600">改后</text>
+<rect x="147" y="600" width="280" height="170" rx="10" fill="#2B3345" stroke="#2B3345" stroke-width="1"/>
+<rect x="147" y="600" width="280" height="14" rx="6" fill="#3C465C" stroke="#3C465C" stroke-width="1"/>
+<text x="287" y="690" font-size="14" fill="#B9C0CE" text-anchor="middle">什么都没有出现</text>
+<rect x="673" y="600" width="280" height="170" rx="10" fill="#2B3345" stroke="#2B3345" stroke-width="1"/>
+<rect x="673" y="600" width="280" height="14" rx="6" fill="#3C465C" stroke="#3C465C" stroke-width="1"/>
+<rect x="733" y="640" width="160" height="96" rx="14" fill="#F4F5F7" stroke="#F4F5F7" stroke-width="1"/>
+<path d="M800 668l9 10 18-22" fill="none" stroke="#0C0A09" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="813" y="702" font-size="13.5" fill="#0C0A09" font-weight="600" text-anchor="middle">已截图，在桌面</text>
+<text x="813" y="722" font-size="12.5" fill="#5B6270" text-anchor="middle">27B1U3900</text>
+<rect x="32" y="812" width="33.9557" height="19" rx="9.5" fill="#A16207" stroke="#A16207" stroke-width="1"/>
+<text x="48.9778" y="825.8" font-size="11.5" fill="#FFFFFF" font-weight="600" text-anchor="middle">B13</text>
+<text x="75.9557" y="827" font-size="17" fill="#0C0A09" font-weight="600">重命名显示器</text>
+<text x="1068" y="827" font-size="13.5" fill="#5B6270" text-anchor="end">三种操作各有各的结果</text>
+<rect x="32" y="840" width="510" height="222" rx="10" fill="#EFECE6" stroke="#B3261E" stroke-width="1.4"/>
+<text x="48" y="864" font-size="13.5" fill="#B3261E" font-weight="600">现在</text>
+<rect x="558" y="840" width="510" height="222" rx="10" fill="#EFECE6" stroke="#2E7D4F" stroke-width="1.4"/>
+<text x="574" y="864" font-size="13.5" fill="#2E7D4F" font-weight="600">改后</text>
+<rect x="50" y="876" width="474" height="172" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="66" y="903" font-size="15" fill="#0C0A09" font-weight="600">重命名显示器</text>
+<rect x="66" y="936" width="442" height="30" rx="6" fill="#FFFFFF" stroke="#B9BEC8" stroke-width="1"/>
+<rect x="576" y="876" width="474" height="172" rx="10" fill="#FFFFFF" stroke="#E3DFD8" stroke-width="1"/>
+<text x="592" y="903" font-size="15" fill="#0C0A09" font-weight="600">重命名显示器</text>
+<rect x="592" y="936" width="442" height="30" rx="6" fill="#FFFFFF" stroke="#B9BEC8" stroke-width="1"/>
+<text x="66" y="924" font-size="13" fill="#5B6270">留空则恢复系统名称。</text>
+<text x="76" y="956" font-size="13.5" fill="#9AA1AD">场景名称</text>
+<rect x="409" y="976" width="50.52" height="26" rx="6" fill="#EEF0F3" stroke="#D5D8DE" stroke-width="1"/>
+<text x="434.26" y="993.7" font-size="13" fill="#0C0A09" text-anchor="middle">取消</text>
+<rect x="470" y="976" width="37.26" height="26" rx="6" fill="#0A6CDB" stroke="#0A6CDB" stroke-width="1"/>
+<text x="488.63" y="993.7" font-size="13" fill="#FFFFFF" text-anchor="middle">好</text>
+<text x="66" y="1030" font-size="13.5" fill="#B3261E">留空＝取消；不改直接点「好」＝名字丢了。</text>
+<text x="592" y="924" font-size="13" fill="#5B6270">只影响这个 app 里的显示。</text>
+<text x="602" y="956" font-size="13.5" fill="#0C0A09">左侧 4K</text>
+<rect x="592" y="976" width="103.56" height="26" rx="6" fill="#EEF0F3" stroke="#D5D8DE" stroke-width="1"/>
+<text x="643.78" y="993.7" font-size="13" fill="#0C0A09" text-anchor="middle">恢复系统名称</text>
+<rect x="935" y="976" width="50.52" height="26" rx="6" fill="#EEF0F3" stroke="#D5D8DE" stroke-width="1"/>
+<text x="960.26" y="993.7" font-size="13" fill="#0C0A09" text-anchor="middle">取消</text>
+<rect x="996" y="976" width="37.26" height="26" rx="6" fill="#0A6CDB" stroke="#0A6CDB" stroke-width="1"/>
+<text x="1014.63" y="993.7" font-size="13" fill="#FFFFFF" text-anchor="middle">好</text>
+<text x="592" y="1030" font-size="13.5" fill="#2E7D4F">没改就是没改；要恢复，点左边的按钮。</text>
+<text x="32" y="1112" font-size="13" fill="#5B6270">文字以「系统设置」里真正出现的说法为准，中英两份一起改。</text>
+</svg>
