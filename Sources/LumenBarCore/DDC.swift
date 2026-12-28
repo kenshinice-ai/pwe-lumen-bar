@@ -277,6 +277,7 @@ public final class DDCRegistry {
         probed.removeAll()
         responsive.removeAll()
         capabilityCache.removeAll()
+        featureSupport.removeAll()
         lock.unlock()
     }
 
@@ -349,6 +350,23 @@ public final class DDCRegistry {
         lock.unlock()
         Log.info("DDC responsive for \(display.name): \(answered)")
         return answered
+    }
+
+    private var featureSupport: [String: Bool] = [:]
+
+    /// Whether the monitor has a feature: its own list first, a live read when it gives no list.
+    /// Asked once per connection. A write is no test, because an unsupported one succeeds too.
+    public func supports(_ vcp: VCP, on display: DisplayInfo) -> Bool {
+        guard let service = service(for: display) else { return false }
+        let cacheKey = "\(display.persistentKey)#\(vcp.rawValue)"
+        lock.lock()
+        let cached = featureSupport[cacheKey]
+        lock.unlock()
+        if let cached { return cached }
+        let answer = capabilities(for: display)?.supports(vcp) ?? (service.read(vcp) != nil)
+        lock.lock(); featureSupport[cacheKey] = answer; lock.unlock()
+        Log.info("\(display.name) VCP 0x\(String(vcp.rawValue, radix: 16)) supported: \(answer)")
+        return answer
     }
 
     public func availableChannelCount() -> Int {

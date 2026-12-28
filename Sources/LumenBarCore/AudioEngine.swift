@@ -306,34 +306,114 @@ public final class AudioEngine {
 
     // MARK: - Mute
 
-    public func isMuted(_ display: DisplayInfo) -> Bool? {
-        guard let device = device(for: display) else {
-            guard let reading = DDCRegistry.shared.service(for: display)?.read(.mute) else { return nil }
-            return reading.current == 1
+    /// How a display can be made silent, best first.
+    ///
+    /// A DisplayPort endpoint is often a device with no mute and no volume at all, and that is the
+    /// very case where this app takes the volume keys over. Having found a device must therefore
+    /// not end the search.
+    public enum MuteRoute: Equatable, Sendable {
+        /// The audio device's own mute.
+        case device
+        /// The monitor's mute, VCP 0x8D.
+        case monitor
+        /// No mute anywhere: the volume goes to zero and the old value is remembered.
+        case volumeToZero
+        case none
+
+        public static func choose(deviceHasMute: Bool, monitorHasMute: Bool, hasVolume: Bool) -> MuteRoute {
+            if deviceHasMute { return .device }
+            if monitorHasMute { return .monitor }
+            return hasVolume ? .volumeToZero : .none
         }
-        var address = AudioObjectPropertyAddress(mSelector: muteSelector,
-                                                 mScope: kAudioObjectPropertyScopeOutput,
-                                                 mElement: kAudioObjectPropertyElementMain)
-        var size = UInt32(MemoryLayout<UInt32>.size)
-        var value: UInt32 = 0
-        guard AudioObjectHasProperty(device.id, &address),
-              AudioObjectGetPropertyData(device.id, &address, 0, nil, &size, &value) == noErr else { return nil }
-        return value == 1
+    }
+
+    public func muteRoute(for display: DisplayInfo) -> MuteRoute {
+        let device = device(for: display)
+        if let device, canMute(device) { return .device }
+        return .choose(deviceHasMute: false,
+                       monitorHasMute: DDCRegistry.shared.supports(.mute, on: display),
+                       hasVolume: volume(of: display) != nil)
+    }
+
+    private func muteAddress() -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: muteSelector,
+                                   mScope: kAudioObjectPropertyScopeOutput,
+                                   mElement: kAudioObjectPropertyElementMain)
+    }
+
+    private func canMute(_ device: Device) -> Bool {
+        var address = muteAddress()
+        var settable: DarwinBoolean = false
+        return AudioObjectHasProperty(device.id, &address)
+            && AudioObjectIsPropertySettable(device.id, &address, &settable) == noErr
+            && settable == true
+    }
+
+    /// Volumes to go back to, for displays muted by turning the volume down. In the shared
+    /// settings, so quitting while muted does not lose them and `pwelumenctl` sees the same thing.
+    private static let mutedVolumesKey = "mutedVolumes"
+    private var mutedVolumes: [String: Double] {
+        get { Defaults.shared.dictionary(forKey: Self.mutedVolumesKey) as? [String: Double] ?? [:] }
+        set { Defaults.shared.set(newValue, forKey: Self.mutedVolumesKey) }
+    }
+
+    /// The volume unmuting would go back to, when mute is done by turning the volume down.
+    public func rememberedVolume(of display: DisplayInfo) -> Double? {
+        mutedVolumes[display.persistentKey]
+    }
+
+    /// The volume is being set by hand, which ends a mute the way it does on macOS.
+    public func endMuteForNewVolume(on display: DisplayInfo) {
+        switch muteRoute(for: display) {
+        case .device, .monitor: setMuted(false, for: display)
+        case .volumeToZero: mutedVolumes[display.persistentKey] = nil
+        case .none: break
+        }
+    }
+
+    public func isMuted(_ display: DisplayInfo) -> Bool? {
+        switch muteRoute(for: display) {
+        case .device:
+            guard let device = device(for: display) else { return nil }
+            var address = muteAddress()
+            var size = UInt32(MemoryLayout<UInt32>.size)
+            var value: UInt32 = 0
+            guard AudioObjectGetPropertyData(device.id, &address, 0, nil, &size, &value) == noErr else { return nil }
+            return value == 1
+        case .monitor:
+            return DDCRegistry.shared.service(for: display)?.read(.mute).map { $0.current == 1 }
+        case .volumeToZero:
+            // Turned up on the monitor itself since: no longer muted.
+            return rememberedVolume(of: display) != nil && (volume(of: display) ?? 0) < 0.005
+        case .none:
+            return nil
+        }
     }
 
     @discardableResult
     public func setMuted(_ muted: Bool, for display: DisplayInfo) -> Bool {
-        guard let device = device(for: display) else {
+        switch muteRoute(for: display) {
+        case .device:
+            guard let device = device(for: display) else { return false }
+            var value: UInt32 = muted ? 1 : 0
+            var address = muteAddress()
+            return AudioObjectSetPropertyData(device.id, &address, 0, nil,
+                                              UInt32(MemoryLayout<UInt32>.size), &value) == noErr
+        case .monitor:
             // DDC audio mute: 1 mutes, 2 restores.
-            return DDCRegistry.shared.service(for: display)?
-                .write(.mute, value: muted ? 1 : 2) ?? false
+            return DDCRegistry.shared.service(for: display)?.write(.mute, value: muted ? 1 : 2) ?? false
+        case .volumeToZero:
+            let key = display.persistentKey
+            if muted {
+                guard let current = volume(of: display), setVolume(0, for: display) else { return false }
+                if current > 0 { mutedVolumes[key] = current }
+                return true
+            }
+            guard let old = mutedVolumes[key], setVolume(old, for: display) else { return false }
+            mutedVolumes[key] = nil
+            return true
+        case .none:
+            return false
         }
-        var value: UInt32 = muted ? 1 : 0
-        var address = AudioObjectPropertyAddress(mSelector: muteSelector,
-                                                 mScope: kAudioObjectPropertyScopeOutput,
-                                                 mElement: kAudioObjectPropertyElementMain)
-        guard AudioObjectHasProperty(device.id, &address) else { return false }
-        return AudioObjectSetPropertyData(device.id, &address, 0, nil,
-                                          UInt32(MemoryLayout<UInt32>.size), &value) == noErr
     }
 }

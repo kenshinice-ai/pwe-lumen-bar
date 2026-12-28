@@ -115,11 +115,7 @@ public final class DisplayController: ObservableObject {
         let hudDisplay = cardUnderCursor()?.id ?? card.id
         switch key {
         case .mute:
-            toggleMute(card)
-            OSDWindow.shared.show(value: card.isMuted ? card.volume : 0,
-                                  symbol: "speaker.wave.2.fill",
-                                  caption: card.info.name,
-                                  muted: !card.isMuted, on: hudDisplay)
+            toggleMute(card, caption: card.info.name, hud: hudDisplay)
         default:
             let value = min(max(card.volume + (key == .volumeUp ? step : -step), 0), 1)
             setVolume(value, for: card)
@@ -276,6 +272,8 @@ public final class DisplayController: ObservableObject {
         card.volumeChannel = audio.channel(for: info)
         card.volume = audio.volume(of: info) ?? 0
         card.isMuted = audio.isMuted(info) ?? false
+        // Muted by turning the volume down: show where it will come back to.
+        if card.isMuted, let remembered = audio.rememberedVolume(of: info) { card.volume = remembered }
         let audioDevices = audio.outputDevices()
         card.audioDeviceName = audio.device(for: info, in: audioDevices)?.name
         switch audio.routing(for: info, in: audioDevices) {
@@ -796,11 +794,7 @@ public final class DisplayController: ObservableObject {
 
     func toggleMuteUnderCursor() {
         guard let card = cardUnderCursor(), card.canControlVolume else { return }
-        toggleMute(card)
-        OSDWindow.shared.show(value: card.isMuted ? card.volume : 0,
-                              symbol: "speaker.wave.2.fill",
-                              caption: volumeCaption(for: card),
-                              muted: !card.isMuted, on: card.id)
+        toggleMute(card, caption: volumeCaption(for: card), hud: card.id)
     }
 
     /// PWE Lumen Bar's own shortcuts stay per-display on purpose — that is what a
@@ -857,6 +851,9 @@ public final class DisplayController: ObservableObject {
     func setVolume(_ value: Double, for card: DisplayCard) {
         update(card.id) { $0.volume = value; $0.isMuted = false }
         let info = card.info
+        if card.isMuted {
+            HardwareQueue.shared.run { AudioEngine.shared.endMuteForNewVolume(on: info) }
+        }
         HardwareQueue.shared.coalesce(key: "volume-\(card.id)", value: value) { latest in
             let ok = AudioEngine.shared.setVolume(latest, for: info)
             if ok { DisplaySettingsStore.shared.update(info.persistentKey) { $0.volume = latest } }
@@ -864,13 +861,25 @@ public final class DisplayController: ObservableObject {
         }
     }
 
-    func toggleMute(_ card: DisplayCard) {
+    /// Mute or unmute. With `hud`, the result is drawn there once it has happened: a HUD that
+    /// says "muted" over sound that carries on is worse than none.
+    func toggleMute(_ card: DisplayCard, caption: String? = nil, hud: CGDirectDisplayID? = nil) {
         let muted = !card.isMuted
         update(card.id) { $0.isMuted = muted }
         let info = card.info
         HardwareQueue.shared.run {
             let ok = AudioEngine.shared.setMuted(muted, for: info)
             self.reportIfFailed(ok, info, L10n.t("静音", "Mute"))
+            guard let hud else { return }
+            DispatchQueue.main.async {
+                if ok {
+                    OSDWindow.shared.show(value: muted ? 0 : card.volume, symbol: "speaker.wave.2.fill",
+                                          caption: caption ?? info.name, muted: muted, on: hud)
+                } else {
+                    OSDWindow.shared.showMessage(L10n.t("\(info.name) 不能静音", "\(info.name) cannot be muted"),
+                                                 on: hud)
+                }
+            }
         }
     }
 
