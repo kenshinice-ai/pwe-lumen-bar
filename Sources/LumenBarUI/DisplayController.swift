@@ -259,16 +259,61 @@ public final class DisplayController: ObservableObject {
             return existing
         }
 
+        // One reading at a time. Two side by side could finish in the wrong order, and they would
+        // queue for the same I2C bus anyway. Whoever asked meanwhile gets one more at the end.
+        guard !isRefreshing else {
+            refreshAgain = true
+            return
+        }
         isRefreshing = true
+        let start = Date()
         Task.detached(priority: .userInitiated) {
             let loaded = displays.map { Self.load($0) }
             await MainActor.run {
-                self.cards = loaded
                 self.isRefreshing = false
+                self.show(loaded, readFrom: start)
+                if self.refreshAgain {
+                    // The displays may have changed since this one began. What follows belongs
+                    // to the newest list, so it is left to that reading.
+                    self.refreshAgain = false
+                    self.refresh()
+                    return
+                }
                 self.restoreNewArrivals(among: displays)
                 self.applyAutoDisconnect(among: displays)
                 self.refreshAmbientSync()
             }
+        }
+    }
+
+    private var refreshAgain = false
+
+    /// The controls a person moves, which a reading must not move back.
+    private enum Control: Hashable { case brightness, contrast, warmth, softwareDim, volume, mute }
+    private struct Touch: Hashable { let key: String; let control: Control }
+    private var touches = TouchLog<Touch>()
+
+    private func touch(_ control: Control, on card: DisplayCard) {
+        touches.touch(Touch(key: card.info.persistentKey, control: control))
+    }
+
+    /// Put a finished reading on screen, except for what was moved since it began and for displays
+    /// that have come or gone meanwhile; the reading after this one covers those.
+    private func show(_ loaded: [DisplayCard], readFrom start: Date) {
+        let byID = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
+        cards = cards.map { shown in
+            guard var card = byID[shown.id], card.info.persistentKey == shown.info.persistentKey else { return shown }
+            let log = touches, key = card.info.persistentKey
+            func moved(_ control: Control) -> Bool {
+                log.isNewer(Touch(key: key, control: control), thanReadingFrom: start)
+            }
+            if moved(.brightness) { card.brightness = shown.brightness }
+            if moved(.contrast) { card.contrast = shown.contrast }
+            if moved(.warmth) { card.warmth = shown.warmth }
+            if moved(.softwareDim) { card.softwareDim = shown.softwareDim }
+            if moved(.volume) { card.volume = shown.volume }
+            if moved(.volume) || moved(.mute) { card.isMuted = shown.isMuted }
+            return card
         }
     }
 
@@ -605,6 +650,7 @@ public final class DisplayController: ObservableObject {
     // MARK: - Brightness
 
     func setBrightness(_ value: Double, for card: DisplayCard) {
+        touch(.brightness, on: card)
         update(card.id) { $0.brightness = value }
         propagateLinkedBrightness(from: card, movedTo: value)
         let info = card.info
@@ -623,11 +669,14 @@ public final class DisplayController: ObservableObject {
         DispatchQueue.main.async {
             self.status = L10n.t("\(info.name) 不接受\(what)调节",
                                  "\(info.name) did not accept the \(what.lowercased()) change")
+            // What was asked for did not happen, so the reading wins from here.
+            self.touches = TouchLog()
             self.refresh()
         }
     }
 
     func setSoftwareDim(_ value: Double, for card: DisplayCard) {
+        touch(.softwareDim, on: card)
         update(card.id) { $0.softwareDim = value }
         let info = card.info
         HardwareQueue.shared.coalesce(key: "dim-\(card.id)", value: value) { latest in
@@ -636,6 +685,7 @@ public final class DisplayController: ObservableObject {
     }
 
     func setContrast(_ value: Double, for card: DisplayCard) {
+        touch(.contrast, on: card)
         update(card.id) { $0.contrast = value }
         let info = card.info
         HardwareQueue.shared.coalesce(key: "contrast-\(card.id)", value: value) { latest in
@@ -648,7 +698,10 @@ public final class DisplayController: ObservableObject {
     /// Move every display that has a working brightness channel at once.
     func setBrightnessForAll(_ value: Double) {
         let targets = cards.filter(\.canControlBrightness)
-        for card in targets { update(card.id) { $0.brightness = value } }
+        for card in targets {
+            touch(.brightness, on: card)
+            update(card.id) { $0.brightness = value }
+        }
         let infos = targets.map(\.info)
         HardwareQueue.shared.coalesce(key: "brightness-all", value: value) { latest in
             for info in infos { BrightnessEngine.shared.setBrightness(latest, for: info) }
@@ -701,6 +754,7 @@ public final class DisplayController: ObservableObject {
         for other in cards where other.id != card.id && other.canControlBrightness {
             guard let ratio = linkRatios[other.info.persistentKey] else { continue }
             let target = min(max(referenceValue * ratio, 0), 1)
+            touch(.brightness, on: other)
             update(other.id) { $0.brightness = target }
             let info = other.info
             HardwareQueue.shared.coalesce(key: "brightness-\(other.id)", value: target) { latest in
@@ -823,6 +877,7 @@ public final class DisplayController: ObservableObject {
     /// external panel is usually colder than the built-in one and wants its own
     /// correction.
     func setWarmth(_ value: Double, for card: DisplayCard) {
+        touch(.warmth, on: card)
         update(card.id) { $0.warmth = value }
         let info = card.info
         HardwareQueue.shared.coalesce(key: "warmth-\(card.id)", value: value) { latest in
@@ -861,6 +916,7 @@ public final class DisplayController: ObservableObject {
     }
 
     func setVolume(_ value: Double, for card: DisplayCard) {
+        touch(.volume, on: card)
         update(card.id) { $0.volume = value; $0.isMuted = false }
         let info = card.info
         if card.isMuted {
@@ -877,6 +933,7 @@ public final class DisplayController: ObservableObject {
     /// says "muted" over sound that carries on is worse than none.
     func toggleMute(_ card: DisplayCard, caption: String? = nil, hud: CGDirectDisplayID? = nil) {
         let muted = !card.isMuted
+        touch(.mute, on: card)
         update(card.id) { $0.isMuted = muted }
         let info = card.info
         HardwareQueue.shared.run {
