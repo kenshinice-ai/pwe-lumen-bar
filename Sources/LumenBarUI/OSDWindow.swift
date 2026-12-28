@@ -56,10 +56,10 @@ final class OSDWindow {
     /// `source` names what produced the message. A warning that appears out of
     /// nowhere with no attribution just makes people wonder what is wrong with
     /// their Mac — the first person shown one asked exactly that.
-    func showMessage(_ text: String, source: String? = nil,
+    func showMessage(_ text: String, symbol: String = "exclamationmark.triangle.fill", source: String? = nil,
                      on displayID: CGDirectDisplayID) {
         model.messageOnly = true
-        model.symbol = "exclamationmark.triangle.fill"
+        model.symbol = symbol
         model.caption = text
         model.source = source
         model.muted = false
@@ -99,7 +99,8 @@ final class OSDWindow {
         } ?? NSScreen.main
 
         guard let frame = screen?.frame else { return }
-        let size = NSSize(width: 200, height: 200)
+        // A sentence needs more width than a level.
+        let size = NSSize(width: model.messageOnly ? 320 : 200, height: 200)
         panel.setFrame(NSRect(x: frame.midX - size.width / 2,
                               y: frame.minY + frame.height * 0.09,
                               width: size.width, height: size.height),
@@ -118,9 +119,9 @@ private struct OSDView: View {
                     .foregroundStyle(.secondary)
             }
             Image(systemName: model.muted ? "speaker.slash.fill" : model.symbol)
-                .font(.system(size: 62, weight: .regular))
+                .font(.system(size: model.messageOnly ? 40 : 62, weight: .regular))
                 .foregroundStyle(.primary)
-                .frame(height: 70)
+                .frame(height: model.messageOnly ? 46 : 70)
 
             if !model.messageOnly {
                 // Sixteen blocks, the way the system HUD reads a level.
@@ -141,10 +142,10 @@ private struct OSDView: View {
                 // Two lines, because a volume HUD may need to name both the
                 // display it moved and the device you are actually hearing.
                 .lineLimit(model.messageOnly ? 4 : 2)
-                .frame(maxWidth: 176)
+                .frame(maxWidth: model.messageOnly ? 284 : 176)
         }
         .padding(20)
-        .frame(width: 200, height: 200)
+        .frame(width: model.messageOnly ? 320 : 200, height: 200)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }

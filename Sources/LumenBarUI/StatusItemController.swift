@@ -26,6 +26,7 @@ public final class StatusItemController: NSObject, NSPopoverDelegate {
         configureButton()
         configurePopover()
         controller.dismissPopover = { [weak self] in self?.popover.performClose(nil) }
+        controller.isPanelOpen = { [weak self] in self?.popover.isShown ?? false }
         installScrollMonitor()
         installDismissObservers()
     }

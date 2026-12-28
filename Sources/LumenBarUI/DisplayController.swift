@@ -70,6 +70,23 @@ public final class DisplayController: ObservableObject {
     /// ordinary window, so anything PWE Lumen Bar opens has to close it first or it
     /// opens underneath and looks like nothing happened.
     var dismissPopover: (() -> Void)?
+    var isPanelOpen: () -> Bool = { false }
+
+    /// Say how something went, where the person is looking: the panel's status line, and on screen
+    /// too when the panel is closed. Shortcuts and URLs act without it.
+    private func say(_ text: String, worked: Bool = false) {
+        status = text
+        guard !isPanelOpen() else { return }
+        OSDWindow.shared.showMessage(text, symbol: worked ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
+                                     on: cardUnderCursor()?.id ?? CGMainDisplayID())
+    }
+
+    /// The same, for a result that belongs on one display's card or row.
+    private func say(_ text: String, onCard key: String) {
+        notes[key] = text
+        guard !isPanelOpen() else { return }
+        OSDWindow.shared.showMessage(text, on: cardUnderCursor()?.id ?? CGMainDisplayID())
+    }
     @Published private(set) var rememberEnabled = DisplaySettingsStore.shared.isEnabled
     @Published private(set) var autoDisconnectBuiltIn =
         Defaults.shared.bool(forKey: "autoDisconnectBuiltIn")
@@ -627,8 +644,8 @@ public final class DisplayController: ObservableObject {
     private func liveOrExplain(_ card: DisplayCard) -> DisplayInfo? {
         switch live(card) {
         case .found(let info): return info
-        case .gone: status = Self.goneMessage
-        case .ambiguous: status = Self.ambiguousMessage
+        case .gone: say(Self.goneMessage)
+        case .ambiguous: say(Self.ambiguousMessage)
         }
         return nil
     }
@@ -681,8 +698,8 @@ public final class DisplayController: ObservableObject {
     private nonisolated func reportIfFailed(_ ok: Bool, _ info: DisplayInfo, _ what: String) {
         guard !ok else { return }
         DispatchQueue.main.async {
-            self.status = L10n.t("\(info.name) 不接受\(what)调节",
-                                 "\(info.name) did not accept the \(what.lowercased()) change")
+            self.say(L10n.t("\(info.name) 不接受\(what)调节",
+                            "\(info.name) did not accept the \(what.lowercased()) change"))
             // What was asked for did not happen, so the reading wins from here.
             self.touches = TouchLog()
             self.refresh()
@@ -793,14 +810,14 @@ public final class DisplayController: ObservableObject {
         // screen to full brightness.
         guard let reference = liveOrExplain(card) else { return }
         guard let value = BrightnessEngine.shared.brightness(of: reference) else {
-            status = L10n.t("读不到这块屏的亮度", "Cannot read that display's brightness")
+            say(L10n.t("读不到这块屏的亮度", "Cannot read that display's brightness"))
             return
         }
         let others = DisplayRegistry.shared.onlineDisplays()
             .filter { $0.id != reference.id }
         let targets = others.filter { BrightnessEngine.shared.channel(for: $0) != .none }
         guard !targets.isEmpty else {
-            status = L10n.t("没有其他可调节亮度的屏幕", "No other display has a brightness control")
+            say(L10n.t("没有其他可调节亮度的屏幕", "No other display has a brightness control"))
             return
         }
 
@@ -842,7 +859,7 @@ public final class DisplayController: ObservableObject {
                 if ok {
                     self.update(info.id) { $0.inputSourceRaw = rawValue }
                 } else {
-                    self.status = L10n.t("切换输入源失败", "Could not switch input source")
+                    self.say(L10n.t("切换输入源失败", "Could not switch input source"))
                 }
             }
         }
@@ -1029,7 +1046,7 @@ public final class DisplayController: ObservableObject {
             DispatchQueue.main.async {
                 guard self.unconfirmed.isCurrent(entry.number) else { return }
                 self.refresh()
-                if !ok { self.status = failure }
+                if !ok { self.say(failure) }
                 let open = ok ? self.unconfirmed.entry : self.unconfirmed.refused(entry.number, stillShowing: showing)
                 guard let open, open.latest != open.original else {
                     // Refused with nothing pending, or picked its way back to where it started.
@@ -1263,8 +1280,8 @@ public final class DisplayController: ObservableObject {
         let info: DisplayInfo
         switch live(card) {
         case .found(let current): info = current
-        case .gone: notes[card.info.persistentKey] = Self.goneMessage; return
-        case .ambiguous: notes[card.info.persistentKey] = Self.ambiguousMessage; return
+        case .gone: return say(Self.goneMessage, onCard: card.info.persistentKey)
+        case .ambiguous: return say(Self.ambiguousMessage, onCard: card.info.persistentKey)
         }
         let key = info.persistentKey
         guard !turningOff.contains(key) else { return }
@@ -1280,7 +1297,7 @@ public final class DisplayController: ObservableObject {
             DispatchQueue.main.async {
                 self.turningOff.remove(key)
                 guard case .slept = outcome else {
-                    self.notes[key] = outcome.message
+                    self.say(outcome.message, onCard: key)
                     return
                 }
                 let record = self.record(info, reason: .manual, slot: slot, among: displays)
@@ -1344,11 +1361,12 @@ public final class DisplayController: ObservableObject {
                 } else {
                     // Keep the record: it is still the only way back. Say why it
                     // did not work, on the row, where the button was pressed.
-                    self.notes[record.key] = asleep
-                        ? L10n.t("屏幕在睡眠时点不亮 —— 唤醒后再试一次。",
-                                 "A display cannot come back while the screens are asleep — wake them and try again.")
-                        : L10n.t("没能点亮。如果这块屏已经拔掉了，可以移除这一行 —— 重新接上时它会自己出现。",
-                                 "It did not come back. If it has been unplugged, remove this row — it will appear by itself when reconnected.")
+                    self.say(asleep
+                             ? L10n.t("屏幕在睡眠时点不亮 —— 唤醒后再试一次。",
+                                      "A display cannot come back while the screens are asleep — wake them and try again.")
+                             : L10n.t("没能点亮。如果这块屏已经拔掉了，可以移除这一行 —— 重新接上时它会自己出现。",
+                                      "It did not come back. If it has been unplugged, remove this row — it will appear by itself when reconnected."),
+                             onCard: record.key)
                 }
                 self.refresh()
             }
@@ -1556,7 +1574,7 @@ public final class DisplayController: ObservableObject {
             DispatchQueue.main.async {
                 // Taken back already, while it was still being applied.
                 guard run == self.presetRun, self.beforePreset != nil else { return }
-                self.status = Self.describe(outcome, of: preset)
+                self.say(Self.describe(outcome, of: preset), worked: !outcome.applied.isEmpty && outcome.missingMode.isEmpty)
                 self.refresh()
                 guard !changed.isEmpty else { return self.keepPreset() }
                 let names = changed.map(\.name).joined(separator: L10n.t("、", ", "))
@@ -1656,11 +1674,12 @@ public final class DisplayController: ObservableObject {
         guard let info = liveOrExplain(card) else { return }
         guard let anchor = online.first(where: { $0.isMain && $0.id != info.id })
                 ?? online.first(where: { $0.id != info.id }) else {
-            status = L10n.t("只有一块屏，无法排列", "Only one display — nothing to arrange against")
+            say(L10n.t("只有一块屏，无法排列", "Only one display — nothing to arrange against"))
             return
         }
         let ok = ArrangementEngine.place(info, edge, relativeTo: anchor)
-        status = ok ? nil : L10n.t("排列失败", "Could not rearrange")
+        status = nil
+        if !ok { say(L10n.t("排列失败", "Could not rearrange")) }
         refresh()
     }
 
@@ -1682,10 +1701,10 @@ public final class DisplayController: ObservableObject {
             do {
                 let image = try await CaptureEngine.capture(info)
                 let url = try CaptureEngine.save(image, display: info)
-                self.status = L10n.t("已保存到桌面：\(url.lastPathComponent)",
-                                     "Saved to the desktop: \(url.lastPathComponent)")
+                self.say(L10n.t("已保存到桌面：\(url.lastPathComponent)",
+                                "Saved to the desktop: \(url.lastPathComponent)"), worked: true)
             } catch {
-                self.status = error.localizedDescription
+                self.say(error.localizedDescription)
             }
         }
     }
@@ -1696,11 +1715,10 @@ public final class DisplayController: ObservableObject {
             do {
                 let image = try await CaptureEngine.capture(info)
                 let ok = CaptureEngine.copyToPasteboard(image)
-                self.status = ok
-                    ? L10n.t("\(info.name) 已拷贝到剪贴板", "\(info.name) copied to the clipboard")
-                    : L10n.t("拷贝失败", "Could not copy to the clipboard")
+                self.say(ok ? L10n.t("\(info.name) 已拷贝到剪贴板", "\(info.name) copied to the clipboard")
+                            : L10n.t("拷贝失败", "Could not copy to the clipboard"), worked: ok)
             } catch {
-                self.status = error.localizedDescription
+                self.say(error.localizedDescription)
             }
         }
     }
@@ -1716,12 +1734,12 @@ public final class DisplayController: ObservableObject {
                     let url = try CaptureEngine.save(image, display: info)
                     saved.append(url.lastPathComponent)
                 } catch {
-                    self.status = error.localizedDescription
+                    self.say(error.localizedDescription)
                     return
                 }
             }
-            self.status = L10n.t("已保存 \(saved.count) 张到桌面",
-                                 "Saved \(saved.count) screenshot(s) to the desktop")
+            self.say(L10n.t("已保存 \(saved.count) 张到桌面",
+                            "Saved \(saved.count) screenshot(s) to the desktop"), worked: true)
         }
     }
 
@@ -1737,7 +1755,8 @@ public final class DisplayController: ObservableObject {
         HardwareQueue.shared.run {
             let ok = PowerEngine.setAsMain(info)
             DispatchQueue.main.async {
-                self.status = ok ? nil : L10n.t("设为主屏失败", "Could not set the main display")
+                self.status = nil
+                if !ok { self.say(L10n.t("设为主屏失败", "Could not set the main display")) }
                 self.refresh()
             }
         }
@@ -1777,7 +1796,7 @@ public final class DisplayController: ObservableObject {
             ? nil
             : cards.first { $0.info.isMain && $0.id != card.id }?.id
         guard card.info.isMirrored || target != nil else {
-            status = L10n.t("没有可镜像的目标屏幕", "No display available to mirror to")
+            say(L10n.t("没有可镜像的目标屏幕", "No display available to mirror to"))
             return
         }
         settleUnanswered()
