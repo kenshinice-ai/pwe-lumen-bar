@@ -326,6 +326,7 @@ struct DisplayCardView: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .help(L10n.t("这块屏的更多操作", "More actions for this display"))
+        .accessibilityLabel(L10n.t("\(card.info.name) 的更多操作", "More actions for \(card.info.name)"))
     }
 
     private var automaticChannelLabel: String {
@@ -346,6 +347,7 @@ struct DisplayCardView: View {
         VStack(alignment: .leading, spacing: 3) {
             SliderRow(
                 icon: "sun.max.fill",
+                name: L10n.t("\(card.info.name) 的亮度", "Brightness of \(card.info.name)"),
                 value: Binding(get: { card.brightness },
                                set: { controller.setBrightness($0, for: card) }),
                 trailing: card.brightnessChannel.label,
@@ -367,6 +369,7 @@ struct DisplayCardView: View {
     private func contrastRow(_ contrast: Double) -> some View {
         SliderRow(
             icon: "circle.lefthalf.filled",
+            name: L10n.t("\(card.info.name) 的对比度", "Contrast of \(card.info.name)"),
             value: Binding(get: { contrast },
                            set: { controller.setContrast($0, for: card) }),
             trailing: L10n.t("对比度", "Contrast"),
@@ -380,6 +383,7 @@ struct DisplayCardView: View {
     private var warmthRow: some View {
         SliderRow(
             icon: "thermometer.sun.fill",
+            name: L10n.t("\(card.info.name) 的色温", "Colour temperature of \(card.info.name)"),
             value: Binding(get: { card.warmth },
                            set: { controller.setWarmth($0, for: card) }),
             trailing: L10n.t("色温", "Warmth"),
@@ -391,6 +395,7 @@ struct DisplayCardView: View {
     private var volumeRow: some View {
         SliderRow(
             icon: card.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+            name: L10n.t("\(card.info.name) 的音量", "Volume of \(card.info.name)"),
             value: Binding(get: { card.isMuted ? 0 : card.volume },
                            set: { controller.setVolume($0, for: card) }),
             trailing: card.audioDeviceName ?? card.volumeChannel.label,
@@ -535,7 +540,7 @@ struct DisplayCardView: View {
         if card.rotationSupported {
             HStack(spacing: 8) {
                 rowLabel(L10n.t("方向", "Orientation"))
-                Picker("", selection: Binding(
+                Picker(L10n.t("\(card.info.name) 的方向", "Orientation of \(card.info.name)"), selection: Binding(
                     get: { card.info.rotation },
                     set: { controller.rotate(card, to: $0) })) {
                         ForEach(Rotation.allCases) { rotation in
@@ -572,6 +577,8 @@ struct DisplayCardView: View {
 /// Icon + slider + right-hand caption, sized so the captions line up down the card.
 struct SliderRow: View {
     let icon: String
+    /// What the slider sets, for VoiceOver: on screen the icon says it.
+    let name: String
     @Binding var value: Double
     var trailing: String
     var trailingHelp: String?
@@ -584,8 +591,10 @@ struct SliderRow: View {
                 if let onIconTap {
                     Button(action: onIconTap) { Image(systemName: icon) }
                         .buttonStyle(.borderless)
+                        .accessibilityLabel(iconHelp ?? "")
                 } else {
                     Image(systemName: icon)
+                        .accessibilityHidden(true)
                 }
             }
             .frame(width: 18)
@@ -593,6 +602,7 @@ struct SliderRow: View {
             .help(iconHelp ?? "")
 
             Slider(value: $value, in: 0 ... 1)
+                .accessibilityLabel(name)
 
             Text("\(Int((value * 100).rounded()))%")
                 .font(.caption.monospacedDigit())

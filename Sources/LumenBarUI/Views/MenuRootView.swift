@@ -41,6 +41,7 @@ public struct MenuRootView: View {
                 Image(systemName: "arrow.clockwise")
             }
             .buttonStyle(.borderless)
+            .accessibilityLabel(L10n.t("重新检测显示器", "Re-detect displays"))
             .help(L10n.t("重新检测显示器和它们支持的功能",
                          "Re-detect displays and the controls each one supports"))
         }
@@ -126,6 +127,7 @@ public struct MenuRootView: View {
                 .foregroundStyle(.secondary)
             Slider(value: Binding(get: { controller.averageBrightness },
                                   set: { controller.setBrightnessForAll($0) }), in: 0 ... 1)
+                .accessibilityLabel(L10n.t("所有屏的亮度", "Brightness of every display"))
             Text("\(Int((controller.averageBrightness * 100).rounded()))%")
                 .font(.caption.monospacedDigit())
                 .frame(width: 34, alignment: .trailing)
@@ -275,6 +277,7 @@ public struct MenuRootView: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.tertiary)
+                .accessibilityLabel(L10n.t("关掉这条提示", "Dismiss this message"))
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -305,6 +308,7 @@ public struct MenuRootView: View {
                 }
                 .buttonStyle(.borderless)
                 .tint(controller.brightnessLinked ? .accentColor : nil)
+                .accessibilityValue(controller.brightnessLinked ? L10n.t("开", "On") : L10n.t("关", "Off"))
                 .help(L10n.t("开启后，拖动任意一块屏的亮度，其余屏幕按开启那一刻的比例一起动。和「统一亮度」不同 —— 联动保留各屏之间的差异，统一则把它们拉成同一个值。",
                              "With this on, dragging any display's brightness moves the others by the ratio they had when you switched it on. Unlike Match brightness, linking preserves the differences between screens instead of flattening them."))
             }
@@ -427,6 +431,7 @@ public struct MenuRootView: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+            .accessibilityLabel(L10n.t("更多操作和设置", "More actions and settings"))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)

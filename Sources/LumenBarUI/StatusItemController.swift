@@ -80,6 +80,7 @@ public final class StatusItemController: NSObject, NSPopoverDelegate {
         button.action = #selector(handleClick)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         button.toolTip = "PWE Lumen Bar"
+        button.setAccessibilityLabel("PWE Lumen Bar")
     }
 
     /// Vector template art, so the icon stays crisp at any scale factor and
