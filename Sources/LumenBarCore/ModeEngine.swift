@@ -182,10 +182,6 @@ public enum ModeEngine {
         return usable.count > 1 ? usable : []
     }
 
-    public static func hiDPIModes(for displayID: CGDirectDisplayID) -> [DisplayMode] {
-        allModes(for: displayID).filter { $0.isHiDPI && $0.usableForDesktop }
-    }
-
     // MARK: - Apply
 
     @discardableResult

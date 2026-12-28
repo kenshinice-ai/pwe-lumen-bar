@@ -87,17 +87,6 @@ public enum URLCommands {
             }
             controller.setAsMain(card)
 
-        case "link":
-            let state = query["state"]?.lowercased() ?? "toggle"
-            let linked = state == "toggle" ? !controller.brightnessLinked : (state == "on" || state == "true")
-            controller.setBrightnessLinked(linked)
-
-        case "matchbrightness":
-            guard let card = resolve(query["display"], controller: controller) else {
-                report(controller, L10n.t("找不到那块屏", "No such display")); return
-            }
-            controller.matchBrightnessToAll(from: card)
-
         case "mirror":
             guard let card = resolve(query["display"], controller: controller) else {
                 report(controller, L10n.t("找不到那块屏", "No such display")); return

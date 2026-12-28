@@ -78,11 +78,4 @@ public final class DisplayRegistry {
             ? L10n.t("内建显示器", "Built-in Display")
             : L10n.t("显示器 \(id)", "Display \(id)")
     }
-
-    /// Index of a display among the external ones only — the pairing key used
-    /// for DDC channels.
-    public func externalIndex(of displayID: CGDirectDisplayID) -> Int? {
-        let externals = onlineDisplays().filter { !$0.isBuiltin }
-        return externals.firstIndex { $0.id == displayID }
-    }
 }

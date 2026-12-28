@@ -5,10 +5,6 @@ import Foundation
 /// Turning displays off, waking them, and rearranging the desktop.
 public enum PowerEngine {
 
-    /// Which displays PWE Lumen Bar put to sleep, and by which route — needed to wake
-    /// them the same way they were turned off.
-    public static var sleepStates: [String: SleepMethod] = [:]
-
     /// Displays whose backlight PWE Lumen Bar cut over DDC in this session.
     ///
     /// Such a monitor stays *online* — CoreGraphics still lists it — while
@@ -236,15 +232,8 @@ public enum PowerEngine {
 
     // MARK: - Per-display sleep
 
-    public enum SleepMethod: String, Codable, Sendable {
-        /// The monitor's own power state, over DDC/CI.
-        case ddc
-        /// Taken off the desktop, which also blanks the panel.
-        case softDisconnect
-    }
-
     public enum SleepOutcome {
-        case slept(SleepMethod)
+        case slept
         case refusedLastDisplay
         case refusedNoLitDisplay(darkName: String)
         case refusedOnlyVirtual(name: String)
@@ -252,9 +241,7 @@ public enum PowerEngine {
 
         public var message: String {
             switch self {
-            case .slept(.ddc):
-                return L10n.t("已给显示器断电", "Monitor power cut")
-            case .slept(.softDisconnect):
+            case .slept:
                 return L10n.t("已熄屏", "Display turned off")
             case .refusedLastDisplay:
                 return L10n.t("这是唯一亮着的屏，熄掉就没有画面了",
@@ -283,22 +270,11 @@ public enum PowerEngine {
     /// warning attached.
     public static func sleepDisplay(_ display: DisplayInfo) -> SleepOutcome {
         switch setEnabled(false, display: display) {
-        case .ok: return .slept(.softDisconnect)
+        case .ok: return .slept
         case .refusedLastDisplay: return .refusedLastDisplay
         case .refusedNoLitDisplay(let name): return .refusedNoLitDisplay(darkName: name)
         case .refusedOnlyVirtual(let name): return .refusedOnlyVirtual(name: name)
         case .unsupported, .failed: return .failed
-        }
-    }
-
-    @discardableResult
-    public static func wakeDisplay(_ display: DisplayInfo, method: SleepMethod) -> Bool {
-        switch method {
-        case .ddc:
-            return setDDCPower(.on, display: display)
-        case .softDisconnect:
-            if case .ok = setEnabled(true, display: display) { return true }
-            return false
         }
     }
 
