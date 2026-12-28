@@ -460,7 +460,7 @@ public final class DisplayController: ObservableObject {
             if card.canControlBrightness { preferences.brightness = card.brightness }
             if let contrast = card.contrast { preferences.contrast = contrast }
             if card.canControlVolume { preferences.volume = card.volume }
-            preferences.modeID = card.currentMode?.id
+            preferences.setMode(card.currentMode)
             preferences.rotation = card.info.rotation.rawValue
         }
     }
@@ -1054,7 +1054,7 @@ public final class DisplayController: ObservableObject {
         status = nil
         // A locked display now holds what was just confirmed.
         DisplaySettingsStore.shared.writeAlways(key) {
-            if kept.latest.mode != kept.original.mode { $0.modeID = kept.latest.mode?.id }
+            if kept.latest.mode != kept.original.mode { $0.setMode(kept.latest.mode) }
             if kept.latest.rotation != kept.original.rotation { $0.rotation = kept.latest.rotation.rawValue }
         }
     }
@@ -1495,16 +1495,25 @@ public final class DisplayController: ObservableObject {
     func applyPreset(_ preset: Preset) {
         settleUnanswered()
         HardwareQueue.shared.run {
-            let applied = PresetStore.shared.apply(preset)
+            let outcome = PresetStore.shared.apply(preset)
             DispatchQueue.main.async {
-                self.status = applied.isEmpty
-                    ? L10n.t("场景「\(preset.name)」里的显示器都不在线",
-                             "None of the displays in \u{201C}\(preset.name)\u{201D} are attached")
-                    : L10n.t("已应用场景「\(preset.name)」到 \(applied.count) 块屏",
-                             "Applied \u{201C}\(preset.name)\u{201D} to \(applied.count) display(s)")
+                self.status = Self.describe(outcome, of: preset)
                 self.refresh()
             }
         }
+    }
+
+    private static func describe(_ outcome: PresetStore.Outcome, of preset: Preset) -> String {
+        guard !outcome.applied.isEmpty else {
+            return L10n.t("场景「\(preset.name)」里的显示器都不在线",
+                          "None of the displays in \u{201C}\(preset.name)\u{201D} are attached")
+        }
+        let done = L10n.t("已应用场景「\(preset.name)」到 \(outcome.applied.count) 块屏。",
+                          "Applied \u{201C}\(preset.name)\u{201D} to \(outcome.applied.count) display(s).")
+        guard !outcome.missingMode.isEmpty else { return done }
+        let names = outcome.missingMode.joined(separator: L10n.t("、", ", "))
+        return done + L10n.t("\(names) 现在没有当时的分辨率，没有切换。",
+                             " \(names) no longer offers the saved resolution, so that was left alone.")
     }
 
     func deletePreset(_ preset: Preset) {

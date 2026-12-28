@@ -10,6 +10,8 @@ public struct DisplaySnapshot: Codable, Equatable {
     public var warmth: Double?
     public var volume: Double?
     public var modeID: String?
+    /// What the mode is; `modeID` is only its number. Nil in presets from before 1.3.0.
+    public var modeSignature: String?
     public var rotation: Int?
     public var colorProfilePath: String?
     public var originX: Double?
@@ -82,6 +84,7 @@ public final class PresetStore {
                 warmth: BrightnessEngine.shared.warmth(of: display),
                 volume: AudioEngine.shared.volume(of: display),
                 modeID: display.currentMode?.id,
+                modeSignature: display.currentMode?.signature,
                 rotation: display.rotation.rawValue,
                 colorProfilePath: ColorEngine.currentProfileURL(for: display.id)?.path,
                 originX: Double(display.bounds.origin.x),
@@ -114,13 +117,20 @@ public final class PresetStore {
 
     // MARK: - Apply
 
-    /// Returns the names of displays that were matched and restored. Displays
-    /// in the preset that are not currently attached are skipped silently —
+    public struct Outcome: Sendable {
+        /// Names of the displays that were matched and restored.
+        public var applied: [String] = []
+        /// Of those, the ones that no longer offer the saved resolution. The rest was applied.
+        public var missingMode: [String] = []
+    }
+
+    /// Displays in the preset that are not currently attached are skipped silently —
     /// a "laptop only" preset should still work while docked.
     @discardableResult
-    public func apply(_ preset: Preset) -> [String] {
+    public func apply(_ preset: Preset) -> Outcome {
         let online = DisplayRegistry.shared.onlineDisplays()
         var applied: [String] = []
+        var missing: [String] = []
 
         // 1. Resolution — changes each display's size, so it has to go first.
         var changedMode = false
@@ -128,9 +138,12 @@ public final class PresetStore {
             guard let display = online.first(where: { $0.persistentKey == snapshot.persistentKey })
             else { continue }
             applied.append(display.name)
-            guard let modeID = snapshot.modeID, modeID != display.currentMode?.id,
-                  let mode = ModeEngine.allModes(for: display.id).first(where: { $0.id == modeID })
+            guard snapshot.modeID != nil || snapshot.modeSignature != nil,
+                  !SavedMode.matches(display.currentMode, id: snapshot.modeID, signature: snapshot.modeSignature)
             else { continue }
+            guard let mode = SavedMode.find(id: snapshot.modeID, signature: snapshot.modeSignature,
+                                            in: ModeEngine.allModes(for: display.id))
+            else { missing.append(display.name); continue }
             if ModeEngine.apply(mode, to: display.id) { changedMode = true }
         }
 
@@ -176,6 +189,6 @@ public final class PresetStore {
             }
         }
         Log.info("applied preset '\(preset.name)' to \(applied.count) display(s)")
-        return applied
+        return Outcome(applied: applied, missingMode: missing)
     }
 }

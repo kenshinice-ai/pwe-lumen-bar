@@ -10,10 +10,28 @@ public struct DisplayPreferences: Codable, Equatable {
     public var followRatio: Double?
     public var volume: Double?
     public var modeID: String?
+    /// What the mode is; `modeID` is only its number. Nil in records from before 1.3.0.
+    public var modeSignature: String?
     public var rotation: Int?
     /// When set, an outside change to mode or rotation is put back.
     public var protected: Bool?
     public var updatedAt: Date = .init()
+
+    public mutating func setMode(_ mode: DisplayMode?) {
+        modeID = mode?.id
+        modeSignature = mode?.signature
+    }
+
+    /// The saved mode as this display offers it now, unless it is already showing it.
+    func modeToApply(on display: DisplayInfo) -> DisplayMode? {
+        guard modeID != nil || modeSignature != nil,
+              !SavedMode.matches(display.currentMode, id: modeID, signature: modeSignature) else { return nil }
+        let mode = SavedMode.find(id: modeID, signature: modeSignature, in: ModeEngine.allModes(for: display.id))
+        if mode == nil {
+            Log.info("\(display.name) no longer offers \(modeSignature ?? modeID ?? "?"), left as it is")
+        }
+        return mode
+    }
 
     public var isEmpty: Bool {
         brightness == nil && contrast == nil && warmth == nil
@@ -113,9 +131,8 @@ public final class DisplaySettingsStore {
               preferences.protected == true else { return [] }
         var corrected: [String] = []
 
-        if let modeID = preferences.modeID, display.currentMode?.id != modeID,
-           let mode = ModeEngine.allModes(for: display.id).first(where: { $0.id == modeID }),
-           ModeEngine.apply(mode, to: display.id) {
+        describeMode(of: display, in: preferences)
+        if let mode = preferences.modeToApply(on: display), ModeEngine.apply(mode, to: display.id) {
             corrected.append(L10n.t("分辨率", "resolution"))
         }
         if let rotation = preferences.rotation, let angle = Rotation(rawValue: rotation),
@@ -127,6 +144,14 @@ public final class DisplaySettingsStore {
             Log.info("protection restored \(corrected.joined(separator: ",")) on \(display.name)")
         }
         return corrected
+    }
+
+    /// Fill in what an older record's number means, while the display is showing that very mode and
+    /// the number can still be trusted.
+    private func describeMode(of display: DisplayInfo, in preferences: DisplayPreferences) {
+        guard preferences.modeSignature == nil, let id = preferences.modeID,
+              let current = display.currentMode, current.id == id else { return }
+        writeAlways(display.persistentKey) { $0.setMode(current) }
     }
 
     public func isProtected(_ key: String) -> Bool {
@@ -142,7 +167,7 @@ public final class DisplaySettingsStore {
         writeAlways(display.persistentKey) { preferences in
             preferences.protected = on
             if on {
-                preferences.modeID = display.currentMode?.id
+                preferences.setMode(display.currentMode)
                 preferences.rotation = display.rotation.rawValue
             }
         }
@@ -156,10 +181,8 @@ public final class DisplaySettingsStore {
         guard isEnabled, let preferences = preferences(for: display.persistentKey) else { return [] }
         var restored: [String] = []
 
-        if let modeID = preferences.modeID,
-           let mode = ModeEngine.allModes(for: display.id).first(where: { $0.id == modeID }),
-           mode.id != display.currentMode?.id,
-           ModeEngine.apply(mode, to: display.id) {
+        describeMode(of: display, in: preferences)
+        if let mode = preferences.modeToApply(on: display), ModeEngine.apply(mode, to: display.id) {
             restored.append(L10n.t("分辨率", "resolution"))
         }
 

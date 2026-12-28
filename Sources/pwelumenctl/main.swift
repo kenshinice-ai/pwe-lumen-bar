@@ -232,7 +232,7 @@ case "set-mode":
     guard ModeEngine.apply(mode, to: display.id) else {
         print(L10n.t("切换失败", "Switch failed")); exit(1)
     }
-    DisplaySettingsStore.shared.update(display.persistentKey) { $0.modeID = mode.id }
+    DisplaySettingsStore.shared.update(display.persistentKey) { $0.setMode(mode) }
     print(L10n.t("已切换到 \(mode.describe())", "Switched to \(mode.describe())"))
     // --revert N: apply, verify it landed, then put it back. The app uses the
     // same shape as a confirmation dialog so a bad mode cannot strand anyone.
@@ -646,7 +646,11 @@ case "preset":
         guard arguments.count > 2, let preset = store.preset(named: arguments[2]) else {
             print(L10n.t("找不到这个场景", "No preset by that name")); exit(1)
         }
-        let applied = store.apply(preset)
+        let outcome = store.apply(preset)
+        let applied = outcome.applied
+        for name in outcome.missingMode {
+            print(L10n.t("\(name) 现在没有场景里的那档分辨率，没有切换", "\(name) does not offer the preset's resolution now, so it was not switched"))
+        }
         print(L10n.t("已应用到 \(applied.count) 块屏：\(applied.joined(separator: ", "))",
                      "Applied to \(applied.count) display(s): \(applied.joined(separator: ", "))"))
     case "delete":
@@ -663,7 +667,7 @@ case "preset":
             for snapshot in preset.displays {
                 print("      \(snapshot.displayName): "
                       + L10n.t("亮度 ", "brightness ") + percent(snapshot.brightness)
-                      + "  " + L10n.t("模式 ", "mode ") + (snapshot.modeID ?? "—")
+                      + "  " + L10n.t("模式 ", "mode ") + (snapshot.modeSignature ?? snapshot.modeID ?? "—")
                       + "  " + L10n.t("位置 ", "origin ")
                       + "(\(Int(snapshot.originX ?? 0)), \(Int(snapshot.originY ?? 0)))")
             }
@@ -753,7 +757,7 @@ case "remember":
             store.update(display.persistentKey) { preferences in
                 preferences.brightness = BrightnessEngine.shared.brightness(of: display)
                 preferences.volume = AudioEngine.shared.volume(of: display)
-                preferences.modeID = display.currentMode?.id
+                preferences.setMode(display.currentMode)
                 preferences.rotation = display.rotation.rawValue
             }
         }
@@ -773,7 +777,7 @@ case "remember":
             print("  \(display.name) [\(display.persistentKey)]")
             print("    " + L10n.t("亮度 ", "brightness ") + percent(preferences.brightness)
                   + L10n.t("  音量 ", "  volume ") + percent(preferences.volume)
-                  + "  " + L10n.t("模式 ", "mode ") + (preferences.modeID ?? "—")
+                  + "  " + L10n.t("模式 ", "mode ") + (preferences.modeSignature ?? preferences.modeID ?? "—")
                   + "  " + L10n.t("方向 ", "rotation ") + (preferences.rotation.map { "\($0)°" } ?? "—"))
         }
     }
