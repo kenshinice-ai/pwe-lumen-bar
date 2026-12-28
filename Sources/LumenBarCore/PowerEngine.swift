@@ -14,7 +14,7 @@ public enum PowerEngine {
     /// Such a monitor stays *online* — CoreGraphics still lists it — while
     /// showing nothing, so "another display is online" is not the same as
     /// "another display is lit". The guard below needs the difference.
-    public static var darkenedByDDC: Set<String> = []
+    public static let darkenedByDDC = LockedSet()
 
     public enum DisconnectResult {
         public var isOK: Bool { if case .ok = self { return true } else { return false } }

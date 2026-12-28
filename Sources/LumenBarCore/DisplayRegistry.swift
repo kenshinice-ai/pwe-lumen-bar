@@ -30,21 +30,16 @@ public final class DisplayRegistry {
         var count: UInt32 = 0
         guard CGGetOnlineDisplayList(32, &ids, &count) == .success else { return [] }
 
-        var screensByID: [CGDirectDisplayID: NSScreen] = [:]
-        for screen in NSScreen.screens {
-            guard let number = screen.deviceDescription[
-                NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { continue }
-            screensByID[CGDirectDisplayID(number.uint32Value)] = screen
-        }
+        let screens = ScreenFacts.all()
 
         return ids[0 ..< Int(count)].map { id in
-            let screen = screensByID[id]
+            let screen = screens[id]
             // The identity key has to be built before the name, because a
             // renamed display is looked up by identity, not by its old name.
             let key = CGDisplayIsBuiltin(id) == 1
                 ? "builtin"
                 : "\(CGDisplayVendorNumber(id))-\(CGDisplayModelNumber(id))-\(CGDisplaySerialNumber(id))"
-            let systemName = screen?.localizedName
+            let systemName = screen?.name
                 ?? CoreDisplayInfo.productName(for: id)
                 ?? fallbackName(for: id)
             return DisplayInfo(
@@ -59,7 +54,7 @@ public final class DisplayRegistry {
                 unitNumber: CGDisplayUnitNumber(id),
                 bounds: CGDisplayBounds(id),
                 rotation: Rotation.from(degrees: CGDisplayRotation(id)),
-                backingScale: screen?.backingScaleFactor ?? 1,
+                backingScale: screen.map { CGFloat($0.backingScale) } ?? 1,
                 currentMode: ModeEngine.currentMode(for: id),
                 mirrorSource: CGDisplayMirrorsDisplay(id),
                 connection: CoreDisplayInfo.connectionType(for: id)

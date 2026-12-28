@@ -85,19 +85,7 @@ public struct SignalInfo {
 public enum SignalEngine {
 
     public static func info(for display: DisplayInfo) -> SignalInfo {
-        let screen = NSScreen.screens.first {
-            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?
-                .uint32Value == display.id
-        }
-
-        var refreshRange: ClosedRange<Double>?
-        if let screen, screen.maximumRefreshInterval > 0, screen.minimumRefreshInterval > 0 {
-            // Intervals are seconds per frame; the shorter one is the faster rate.
-            let low = 1 / screen.maximumRefreshInterval
-            let high = 1 / screen.minimumRefreshInterval
-            refreshRange = min(low, high) ... max(low, high)
-        }
-
+        let screen = ScreenFacts.all()[display.id]
         let elements = colorElements(for: display)
         // Virtual elements describe what the link could negotiate rather than
         // what this panel offers, so they are left out of the capability claims.
@@ -118,12 +106,12 @@ public enum SignalEngine {
         }
 
         return SignalInfo(
-            colorSpaceName: screen?.colorSpace?.localizedName
+            colorSpaceName: screen?.colorSpaceName
                 ?? (CGDisplayCopyColorSpace(display.id).name as String?),
-            edrHeadroom: Double(screen?.maximumExtendedDynamicRangeColorComponentValue ?? 1),
-            edrPotential: Double(screen?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1),
-            referenceHeadroom: Double(screen?.maximumReferenceExtendedDynamicRangeColorComponentValue ?? 0),
-            refreshRange: refreshRange,
+            edrHeadroom: screen?.edrHeadroom ?? 1,
+            edrPotential: screen?.edrPotential ?? 1,
+            referenceHeadroom: screen?.referenceHeadroom ?? 0,
+            refreshRange: screen?.refreshRange,
             maximumBitDepth: depths.max(),
             supportsHDRSignal: real.contains { ($0["DynamicRange"] as? NSNumber)?.intValue == 1 },
             supportsDSC: real.contains { ($0["SupportsDSC"] as? NSNumber)?.boolValue == true },
