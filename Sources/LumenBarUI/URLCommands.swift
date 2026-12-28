@@ -15,7 +15,15 @@ public enum URLCommands {
 
     public static func handle(_ url: URL, controller: DisplayController) {
         guard url.scheme?.lowercased() == "pwelumen" else { return }
+        // A URL can be what opened the app, and then nothing has been read yet: "10% brighter" than
+        // an unread display is 10%.
+        // Lighting a display never waits: a monitor that does not answer could hold the reading up.
         let command = (url.host ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))).lowercased()
+        if command == "on" { return run(command, url, controller: controller) }
+        controller.afterFirstReading { run(command, url, controller: controller) }
+    }
+
+    private static func run(_ command: String, _ url: URL, controller: DisplayController) {
         let query = parameters(of: url)
 
         switch command {
@@ -97,7 +105,12 @@ public enum URLCommands {
             controller.toggleMirror(card)
 
         case "mute":
-            guard let card = resolve(query["display"], controller: controller) else { return }
+            guard let card = resolve(query["display"], controller: controller) else {
+                report(controller, L10n.t("找不到那块屏", "No such display")); return
+            }
+            guard card.canControlVolume else {
+                report(controller, L10n.t("\(card.info.name) 没有可以静音的音量控制", "\(card.info.name) has no volume control to mute")); return
+            }
             let state = query["state"]?.lowercased() ?? "toggle"
             let shouldMute = state == "toggle" ? !card.isMuted : (state == "on" || state == "true")
             if shouldMute != card.isMuted { controller.toggleMute(card) }
@@ -127,8 +140,12 @@ public enum URLCommands {
         case "input":
             // Accepts a friendly name or a raw code, since vendor-defined
             // inputs (0x15, 0x21 …) have no standard name to type.
-            guard let card = resolve(query["display"], controller: controller),
-                  let token = query["source"]?.lowercased() else { return }
+            guard let card = resolve(query["display"], controller: controller) else {
+                report(controller, L10n.t("找不到那块屏", "No such display")); return
+            }
+            guard let token = query["source"]?.lowercased(), !token.isEmpty else {
+                report(controller, L10n.t("需要 source 参数", "Needs a source parameter")); return
+            }
             let raw: UInt16? = InputSource.allCases.first {
                 $0.label.lowercased().replacingOccurrences(of: " ", with: "") == token
             }?.rawValue ?? UInt16(token.replacingOccurrences(of: "0x", with: ""), radix: 16)
@@ -141,7 +158,7 @@ public enum URLCommands {
         case "preset":
             guard let name = query["name"],
                   let preset = PresetStore.shared.preset(named: name) else {
-                controller.status = L10n.t("找不到这个场景", "No preset by that name")
+                report(controller, L10n.t("找不到场景：\(query["name"] ?? "")", "No preset named \(query["name"] ?? "")"))
                 return
             }
             controller.applyPreset(preset)
@@ -149,8 +166,14 @@ public enum URLCommands {
         case "arrange":
             if query["tile"] != nil || query["mode"] == "tile" {
                 controller.tileHorizontally()
-            } else if let card = resolve(query["display"], controller: controller),
-                      let edge = query["edge"].flatMap({ ArrangementEdge(rawValue: $0.lowercased()) }) {
+            } else {
+                guard let card = resolve(query["display"], controller: controller) else {
+                    report(controller, L10n.t("找不到那块屏", "No such display")); return
+                }
+                guard let edge = query["edge"].flatMap({ ArrangementEdge(rawValue: $0.lowercased()) }) else {
+                    report(controller, L10n.t("edge 只能是 left/right/above/below", "edge must be left, right, above or below"))
+                    return
+                }
                 controller.place(card, edge)
             }
 

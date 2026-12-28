@@ -306,6 +306,10 @@ public final class DisplayController: ObservableObject {
             await MainActor.run {
                 self.isRefreshing = false
                 self.show(loaded, readFrom: start)
+                if let waiting = self.waitingForReading {
+                    self.waitingForReading = nil
+                    waiting.forEach { $0() }
+                }
                 if self.refreshAgain {
                     // The displays may have changed since this one began. What follows belongs
                     // to the newest list, so it is left to that reading.
@@ -321,6 +325,13 @@ public final class DisplayController: ObservableObject {
     }
 
     private var refreshAgain = false
+
+    /// Work waiting for the first reading of the displays. Nil once that has happened.
+    private var waitingForReading: [() -> Void]? = []
+
+    func afterFirstReading(_ work: @escaping () -> Void) {
+        if waitingForReading == nil { work() } else { waitingForReading?.append(work) }
+    }
 
     /// The controls a person moves, which a reading must not move back.
     private enum Control: Hashable { case brightness, contrast, warmth, softwareDim, volume, mute }

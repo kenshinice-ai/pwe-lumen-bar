@@ -9,6 +9,9 @@ import LumenBarUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: DisplayController?
     private var statusItem: StatusItemController?
+    /// URLs that arrived before there was anything to act on them. Opening one starts the app, and
+    /// macOS can deliver it before launching has finished.
+    private var earlyURLs: [URL] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installMainMenu()
@@ -17,6 +20,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.controller = controller
         self.statusItem = StatusItemController(controller: controller)
         controller.showWelcomeIfFirstRun()
+        let urls = earlyURLs
+        earlyURLs = []
+        for url in urls { URLCommands.handle(url, controller: controller) }
 
         // After the interface exists, never before it: an update check is a convenience, and a
         // convenience must not sit between launching and the menu bar appearing.
@@ -86,7 +92,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// `pwelumen://` automation, reachable from Shortcuts' "Open URLs" action.
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let controller else { return }
+        guard let controller else {
+            earlyURLs += urls
+            return
+        }
         for url in urls { URLCommands.handle(url, controller: controller) }
     }
 
