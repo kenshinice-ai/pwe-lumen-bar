@@ -5,8 +5,9 @@ import Testing
 
 @Suite("With no picture left, everything this app switched off comes back")
 struct LastScreenGuardTests {
-    private func display(mirror: Bool = false, dark: Bool = false, physical: Bool = true) -> PowerEngine.RemainingDisplay {
-        .init(isMirror: mirror, isDark: dark, isPhysical: physical, name: "x")
+    private func display(mirror: Bool = false, dark: Bool = false, physical: Bool = true,
+                         source: CGDirectDisplayID = 0) -> PowerEngine.RemainingDisplay {
+        .init(isMirror: mirror, isDark: dark, isPhysical: physical, name: "x", mirrorSource: source)
     }
     private func record(_ key: String, _ id: CGDirectDisplayID, _ reason: OffRecord.Reason = .manual,
                         slot: Int = 0, leftOnlyVirtual: Bool? = nil) -> OffRecord {
@@ -32,8 +33,14 @@ struct LastScreenGuardTests {
     @Test func whatIsLeftMustReallyGiveAPicture() {
         let off = [record("builtin", 1)]
         #expect(LastScreenGuard.recordsToRestore(online: [display(dark: true)], off: off) == off)
-        #expect(LastScreenGuard.recordsToRestore(online: [display(mirror: true)], off: off) == off)
         #expect(LastScreenGuard.recordsToRestore(online: [display(physical: false)], off: off) == off)
+    }
+
+    @Test func aLitMonitorMirroringAVirtualDisplayIsAPicture() {
+        // A monitor mirroring an iMac's virtual display or an AirPlay screen: nothing to bring back.
+        let off = [record("builtin", 1)]
+        let online = [display(physical: false), display(mirror: true, source: 20)]
+        #expect(LastScreenGuard.recordsToRestore(online: online, off: off).isEmpty)
     }
 
     @Test func aVirtualDisplayChosenAsThePictureIsRespectedWhileItIsThere() {

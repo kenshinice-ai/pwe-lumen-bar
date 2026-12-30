@@ -8,8 +8,8 @@ import Testing
 @Suite("A display may be switched off only if a lit one remains")
 struct RemainingDisplayTests {
     private func display(_ name: String, mirror: Bool = false, dark: Bool = false,
-                         physical: Bool = true) -> PowerEngine.RemainingDisplay {
-        .init(isMirror: mirror, isDark: dark, isPhysical: physical, name: name)
+                         physical: Bool = true, source: CGDirectDisplayID = 0) -> PowerEngine.RemainingDisplay {
+        .init(isMirror: mirror, isDark: dark, isPhysical: physical, name: name, mirrorSource: source)
     }
 
     @Test func anotherLitDisplayAllowsIt() {
@@ -20,9 +20,19 @@ struct RemainingDisplayTests {
         #expect(PowerEngine.assessRemaining([]) == .none)
     }
 
-    @Test func aMirrorDoesNotCount() {
-        // A mirror follows its source; with the source gone it cannot be relied on.
-        #expect(PowerEngine.assessRemaining([display("TV", mirror: true)]) == .none)
+    @Test func aLitMirrorOfSomethingElseCounts() {
+        // A monitor mirroring an iMac's virtual display or AirPlay shows the desktop.
+        #expect(PowerEngine.assessRemaining([display("TV", mirror: true, source: 9)], leaving: 1) == .lit)
+        #expect(PowerEngine.assessRemaining([display("TV", mirror: true, source: 9)]) == .lit)
+    }
+
+    @Test func aMirrorOfTheDisplayGoingOffDoesNot() {
+        // Whether it stays lit when its source leaves has not been checked on a Mac.
+        #expect(PowerEngine.assessRemaining([display("TV", mirror: true, source: 1)], leaving: 1) == .none)
+    }
+
+    @Test func aDarkMirrorDoesNot() {
+        #expect(PowerEngine.assessRemaining([display("TV", mirror: true, dark: true, source: 9)], leaving: 1) != .lit)
     }
 
     @Test func aDarkDisplayIsNamed() {
@@ -50,14 +60,20 @@ struct RemainingDisplayTests {
     }
 }
 
-@Suite("Only a lit, physical, unmirrored screen gives a picture")
+@Suite("Only a lit, physical screen gives a picture")
 struct GivesPictureTests {
-    private func display(mirror: Bool = false, dark: Bool = false, physical: Bool = true) -> PowerEngine.RemainingDisplay {
-        .init(isMirror: mirror, isDark: dark, isPhysical: physical, name: "x")
+    private func display(mirror: Bool = false, dark: Bool = false, physical: Bool = true,
+                         source: CGDirectDisplayID = 0) -> PowerEngine.RemainingDisplay {
+        .init(isMirror: mirror, isDark: dark, isPhysical: physical, name: "x", mirrorSource: source)
     }
 
     @Test func aWiredScreenDoes() { #expect(display().givesPicture) }
-    @Test func aMirrorDoesNot() { #expect(!display(mirror: true).givesPicture) }
+    @Test func aLitMirrorDoes() { #expect(display(mirror: true, source: 9).givesPicture) }
+    @Test func butNotOnceItsSourceIsGoing() {
+        #expect(!display(mirror: true, source: 1).givesPicture(without: 1))
+        #expect(display(mirror: true, source: 9).givesPicture(without: 1))
+        #expect(display().givesPicture(without: 1))
+    }
     @Test func aDarkOneDoesNot() { #expect(!display(dark: true).givesPicture) }
     @Test func aVirtualOneDoesNot() { #expect(!display(physical: false).givesPicture) }
 
@@ -108,5 +124,37 @@ struct OffRecordReconcileTests {
         let original = [record("builtin", 1), record("DEL-1234-0", 5, shared: true)]
         let decoded = try JSONDecoder().decode([OffRecord].self, from: JSONEncoder().encode(original))
         #expect(decoded == original)
+    }
+}
+
+
+// MARK: - Asleep, or simply no display
+
+@Suite("The screens are asleep only when the system says so about a display that is there")
+struct SleepCheckTests {
+    @Test func noDisplayOnlineIsNotSleep() {
+        // macOS 27.3.1 answers -1 with nothing online: the built-in off, the last monitor unplugged.
+        #expect(!PowerEngine.isAsleep(raw: -1, onlineCount: 0))
+        #expect(!PowerEngine.isAsleep(raw: 1, onlineCount: 0))
+    }
+
+    @Test func onlyOneMeansAsleep() {
+        #expect(PowerEngine.isAsleep(raw: 1, onlineCount: 1))
+        #expect(!PowerEngine.isAsleep(raw: 0, onlineCount: 2))
+        #expect(!PowerEngine.isAsleep(raw: -1, onlineCount: 1))
+    }
+}
+
+// MARK: - A monitor whose power was cut, and that came back
+
+@Suite("A monitor that left the online list is no longer marked dark")
+struct ForgetDarkenedTests {
+    @Test func onlyMonitorsStillOnlineKeepTheMark() {
+        let kept = PowerEngine.keepDarkened(["philips", "dell"], online: ["dell", "builtin"])
+        #expect(kept == ["dell"])
+    }
+
+    @Test func nothingOnlineForgetsEverything() {
+        #expect(PowerEngine.keepDarkened(["philips"], online: []).isEmpty)
     }
 }

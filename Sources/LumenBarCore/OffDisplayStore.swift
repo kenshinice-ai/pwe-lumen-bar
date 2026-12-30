@@ -126,7 +126,7 @@ public final class OffDisplayStore: @unchecked Sendable {
         return OffRecord(key: display.persistentKey, displayID: display.id, name: display.name,
                          reason: reason, slot: slot,
                          keyWasShared: others.contains { $0.persistentKey == display.persistentKey },
-                         leftOnlyVirtual: !others.contains { PowerEngine.remaining($0).givesPicture })
+                         leftOnlyVirtual: !others.contains { PowerEngine.remaining($0).givesPicture(without: display.id) })
     }
 
     // MARK: - Storage

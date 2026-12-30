@@ -16,6 +16,19 @@ public enum PowerEngine {
     /// "another display is lit". The guard below needs the difference.
     public static var darkenedByDDC: Set<String> = []
 
+    /// A monitor that leaves the online list is no longer dark: when it comes back it was powered
+    /// on, by its button or by itself. Some monitors leave the system entirely when their power is
+    /// cut over DDC (the Philips 27B1U3900 does), so without this the mark outlived the cut and
+    /// the monitor never again counted as a picture, which kept "put the built-in panel away"
+    /// from ever acting until the app was restarted.
+    public static func forgetDarkened(notIn onlineKeys: Set<String>) {
+        darkenedByDDC = keepDarkened(darkenedByDDC, online: onlineKeys)
+    }
+
+    static func keepDarkened(_ dark: Set<String>, online: Set<String>) -> Set<String> {
+        dark.intersection(online)
+    }
+
     public enum DisconnectResult {
         public var isOK: Bool { if case .ok = self { return true } else { return false } }
 
@@ -71,7 +84,7 @@ public enum PowerEngine {
         if !enabled {
             let online = DisplayRegistry.shared.onlineDisplays()
             let candidates = online.filter { $0.id != display.id }.map(remaining)
-            switch assessRemaining(candidates) {
+            switch assessRemaining(candidates, leaving: display.id) {
             case .lit: break
             case .none: return .refusedLastDisplay
             case .onlyDark(let name):
@@ -137,7 +150,37 @@ public enum PowerEngine {
     /// Whether the main display is in display sleep — the one state in which a
     /// display cannot be brought back, and which is worth naming when it fails.
     public static var displaysAreAsleep: Bool {
-        CGDisplayIsAsleep(CGMainDisplayID()) != 0
+        sleepCheck().isAsleep
+    }
+
+    /// What the sleep question saw, for the log: the restore path needs to show why it waited.
+    public struct SleepCheck: Sendable {
+        public let isAsleep: Bool
+        /// `CGDisplayIsAsleep(CGMainDisplayID())` as returned: 1, 0, or −1 with no display.
+        public let raw: Int32
+        public let mainID: CGDirectDisplayID
+        public let online: [CGDirectDisplayID]
+    }
+
+    public static func sleepCheck() -> SleepCheck {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 32)
+        var count: UInt32 = 0
+        let online = CGGetOnlineDisplayList(32, &ids, &count) == .success ? Array(ids.prefix(Int(count))) : []
+        let main = CGMainDisplayID()
+        // boolean_t: an unsigned int on some architectures, so −1 must not trap on the way in.
+        let raw = Int32(truncatingIfNeeded: CGDisplayIsAsleep(main))
+        return SleepCheck(isAsleep: isAsleep(raw: raw, onlineCount: online.count),
+                          raw: raw, mainID: main, online: online)
+    }
+
+    /// Asleep means the system said 1 about a display that is there.
+    ///
+    /// With no display online (the built-in switched off, the last external one unplugged),
+    /// `CGDisplayIsAsleep` answers −1 (measured on macOS 27.3.1). Read as "not zero", that was
+    /// "the screens are asleep", and the restore that should end the blackness waited for a wake
+    /// that never came.
+    public static func isAsleep(raw: Int32, onlineCount: Int) -> Bool {
+        onlineCount > 0 && raw == 1
     }
 
     /// The command line's last resort when nothing is on record: try to enable
@@ -177,18 +220,30 @@ public enum PowerEngine {
         /// False for AirPlay, Sidecar and virtual displays. See `ConnectionType.isPhysical`.
         public let isPhysical: Bool
         public let name: String
-        public init(isMirror: Bool, isDark: Bool, isPhysical: Bool = true, name: String) {
+        /// The display this one mirrors, 0 when it mirrors nothing (or it is not known).
+        public let mirrorSource: CGDirectDisplayID
+        public init(isMirror: Bool, isDark: Bool, isPhysical: Bool = true, name: String,
+                    mirrorSource: CGDirectDisplayID = 0) {
             self.isMirror = isMirror
             self.isDark = isDark
             self.isPhysical = isPhysical
             self.name = name
+            self.mirrorSource = mirrorSource
         }
         public init(_ info: DisplayInfo, isDark: Bool) {
             self.init(isMirror: info.isMirrored, isDark: isDark,
-                      isPhysical: info.connection.isPhysical, name: info.name)
+                      isPhysical: info.connection.isPhysical, name: info.name,
+                      mirrorSource: info.mirrorSource)
         }
-        /// A lit, physical screen that is not just following another one.
-        public var givesPicture: Bool { isPhysical && !isMirror && !isDark }
+        /// A lit, physical screen. A mirror counts: a monitor mirroring an iMac's virtual display
+        /// or an AirPlay screen shows the desktop as plainly as one that mirrors nothing.
+        public var givesPicture: Bool { isPhysical && !isDark }
+
+        /// Still a picture once `leaving` is gone. A mirror of the display going off is not
+        /// counted: whether it stays lit when its source leaves has not been checked on a Mac.
+        public func givesPicture(without leaving: CGDirectDisplayID?) -> Bool {
+            givesPicture && !(isMirror && leaving != nil && mirrorSource == leaving)
+        }
     }
 
     public enum Remaining: Equatable, Sendable {
@@ -203,12 +258,13 @@ public enum PowerEngine {
         RemainingDisplay(display, isDark: darkenedByDDC.contains(display.persistentKey))
     }
 
-    /// A mirror follows its source and cannot be relied on to stay; a display
-    /// whose backlight was cut over DDC is present and dark; a virtual or AirPlay display can
-    /// vanish or show nothing. None of them counts.
-    public static func assessRemaining(_ displays: [RemainingDisplay]) -> Remaining {
+    /// A display whose backlight was cut over DDC is present and dark; a virtual or AirPlay
+    /// display can vanish or show nothing; a mirror of the display going off may go with it.
+    /// None of them counts. A lit physical mirror of anything else does.
+    public static func assessRemaining(_ displays: [RemainingDisplay],
+                                       leaving: CGDirectDisplayID? = nil) -> Remaining {
+        if displays.contains(where: { $0.givesPicture(without: leaving) }) { return .lit }
         let independent = displays.filter { !$0.isMirror }
-        if independent.contains(where: \.givesPicture) { return .lit }
         // A dark monitor before a virtual display: that refusal is said once and then lifted.
         if let dark = independent.first(where: { $0.isPhysical && $0.isDark }) { return .onlyDark(name: dark.name) }
         if let virtual = independent.first(where: { !$0.isPhysical }) { return .onlyVirtual(name: virtual.name) }
