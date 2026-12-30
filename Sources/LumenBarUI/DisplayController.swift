@@ -237,7 +237,7 @@ public final class DisplayController: ObservableObject {
 
     public func refresh() {
         let displays = DisplayRegistry.shared.onlineDisplays()
-        PowerEngine.forgetDarkened(notIn: Set(displays.map(\.persistentKey)))
+        let backAfterCut = PowerEngine.noteOnline(Set(displays.map(\.persistentKey)))
         offRecords = OffDisplayStore.shared.reconcile(active: displays)
         // Show the skeleton at once — DDC reads can take a moment and the menu
         // should never feel like it is hanging.
@@ -250,6 +250,10 @@ public final class DisplayController: ObservableObject {
 
         isRefreshing = true
         Task.detached(priority: .userInitiated) {
+            // Before the cards and the auto-collapse rule, which both go by the answer.
+            for display in displays where backAfterCut.contains(display.persistentKey) {
+                PowerEngine.askWhetherDark(display)
+            }
             let loaded = displays.map { Self.load($0) }
             await MainActor.run {
                 self.cards = loaded
@@ -304,7 +308,7 @@ public final class DisplayController: ObservableObject {
             card.refreshOptions = rates.count > 1 ? rates : []
         }
         card.rotationSupported = RotationEngine.isSupported(for: info)
-        card.isAsleep = PowerEngine.darkenedByDDC.contains(info.persistentKey)
+        card.isAsleep = PowerEngine.isDarkenedByDDC(info.persistentKey)
         card.isProtected = DisplaySettingsStore.shared.isProtected(info.persistentKey)
         card.hasHiDPIOverride = !info.isBuiltin && HiDPIOverride.isInstalled(for: info)
         // "Has DDC" must mean the display answers, not that a service exists.

@@ -144,17 +144,3 @@ struct SleepCheckTests {
         #expect(!PowerEngine.isAsleep(raw: -1, onlineCount: 1))
     }
 }
-
-// MARK: - A monitor whose power was cut, and that came back
-
-@Suite("A monitor that left the online list is no longer marked dark")
-struct ForgetDarkenedTests {
-    @Test func onlyMonitorsStillOnlineKeepTheMark() {
-        let kept = PowerEngine.keepDarkened(["philips", "dell"], online: ["dell", "builtin"])
-        #expect(kept == ["dell"])
-    }
-
-    @Test func nothingOnlineForgetsEverything() {
-        #expect(PowerEngine.keepDarkened(["philips"], online: []).isEmpty)
-    }
-}

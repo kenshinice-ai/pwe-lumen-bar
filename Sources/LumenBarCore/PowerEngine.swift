@@ -14,19 +14,34 @@ public enum PowerEngine {
     /// Such a monitor stays *online* — CoreGraphics still lists it — while
     /// showing nothing, so "another display is online" is not the same as
     /// "another display is lit". The guard below needs the difference.
-    public static var darkenedByDDC: Set<String> = []
+    ///
+    /// Which of these are still dark after they leave and come back is `DarkMonitors`' question.
+    /// Behind a lock: the cut happens on the hardware queue, the questions come from anywhere.
+    private static var darkMonitors = DarkMonitors()
+    private static let darkLock = NSLock()
 
-    /// A monitor that leaves the online list is no longer dark: when it comes back it was powered
-    /// on, by its button or by itself. Some monitors leave the system entirely when their power is
-    /// cut over DDC (the Philips 27B1U3900 does), so without this the mark outlived the cut and
-    /// the monitor never again counted as a picture, which kept "put the built-in panel away"
-    /// from ever acting until the app was restarted.
-    public static func forgetDarkened(notIn onlineKeys: Set<String>) {
-        darkenedByDDC = keepDarkened(darkenedByDDC, online: onlineKeys)
+    @discardableResult
+    private static func withDark<T>(_ body: (inout DarkMonitors) -> T) -> T {
+        darkLock.lock(); defer { darkLock.unlock() }
+        return body(&darkMonitors)
     }
 
-    static func keepDarkened(_ dark: Set<String>, online: Set<String>) -> Set<String> {
-        dark.intersection(online)
+    public static func isDarkenedByDDC(_ key: String) -> Bool { withDark { $0.contains(key) } }
+
+    /// Note who is online, and return the monitors `askWhetherDark` has to be called for.
+    public static func noteOnline(_ keys: Set<String>) -> Set<String> {
+        withDark { $0.saw(online: keys, now: ProcessInfo.processInfo.systemUptime) }
+    }
+
+    /// Ask a monitor that came back whether it is on. Takes a DDC read, so not on the main thread.
+    public static func askWhetherDark(_ display: DisplayInfo) {
+        let value = DDCRegistry.shared.service(for: display)?.read(.powerMode)?.current
+        let reading = DarkMonitors.PowerReading(vcp: value)
+        let dark = withDark { monitors in
+            monitors.answered(display.persistentKey, reading)
+            return monitors.contains(display.persistentKey)
+        }
+        Log.info("\(display.name) is back after its power was cut: says \(reading), counted as \(dark ? "dark" : "lit")")
     }
 
     public enum DisconnectResult {
@@ -92,7 +107,7 @@ public enum PowerEngine {
                 // someone reads this and tries again it almost certainly has —
                 // a guard that kept refusing on a stale record would be worse
                 // than the risk it covers.
-                darkenedByDDC.removeAll()
+                withDark { $0.removeAll() }
                 return .refusedNoLitDisplay(darkName: name)
             case .onlyVirtual(let name): return .refusedOnlyVirtual(name: name)
             }
@@ -255,7 +270,7 @@ public enum PowerEngine {
 
     /// `display` as the rules here see it, including whether its backlight was cut over DDC.
     public static func remaining(_ display: DisplayInfo) -> RemainingDisplay {
-        RemainingDisplay(display, isDark: darkenedByDDC.contains(display.persistentKey))
+        RemainingDisplay(display, isDark: isDarkenedByDDC(display.persistentKey))
     }
 
     /// A display whose backlight was cut over DDC is present and dark; a virtual or AirPlay
@@ -284,8 +299,10 @@ public enum PowerEngine {
         guard let ddc = DDCRegistry.shared.service(for: display) else { return false }
         let ok = ddc.write(.powerMode, value: mode.rawValue)
         if ok {
-            if mode == .on { darkenedByDDC.remove(display.persistentKey) }
-            else { darkenedByDDC.insert(display.persistentKey) }
+            withDark {
+                if mode == .on { $0.powerIsOn(display.persistentKey) }
+                else { $0.powerWasCut(display.persistentKey) }
+            }
         }
         return ok
     }
