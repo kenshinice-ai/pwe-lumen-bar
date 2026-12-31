@@ -2,8 +2,8 @@
 
 > English · [中文](GUIDE.md)
 >
-> This document is organised around **what you want to do**, with an annotated
-> illustration for each screen. For how it works inside, read the
+> This document is organised around **what you want to do**, with pictures
+> drawn from the app's own interface. For how it works inside, read the
 > [README](../README.en.md); to take over the code, read [HANDOVER](../HANDOVER.md).
 
 PWE Lumen Bar is a macOS menu bar display controller: **one card per display**, with
@@ -42,19 +42,20 @@ PWE Lumen Bar is an `LSUIElement` app: **no Dock icon and no window**. The only 
 launched is a new menu bar icon (two overlapping displays).
 
 The first run shows this window once. To see it again later:
-**⋯ › Usage tips…** at the bottom of the panel.
+**⋯ › Tips…** at the bottom of the panel.
 
 <p align="center">
-  <img src="images/guide-welcome-en.svg" width="900" alt="Welcome window">
+  <img src="images/guide-welcome-en.png" width="460" alt="Welcome window">
 </p>
 
 1. **Title area** — one sentence on what PWE Lumen Bar is for.
 2. **Scroll on the menu bar icon** — adjusts the brightness of the display under
    the pointer without opening anything. Nothing in the interface hints at this,
    which is why it comes first.
-3. **Right-click the icon** — apply a saved preset directly.
-4. **The ⋯ menus in the panel** — rename, colour profile, input source,
-   screenshot and configuration locking all live there; see
+3. **Right-click the icon** — switch presets directly. Save one first, under
+   **Presets** at the foot of the panel.
+4. **The ⋯ on each card** — input source, colour profile, renaming and locking
+   the resolution live there; see
    [section 4](#4-the-two--menus).
 5. **Taking over the keyboard brightness/volume keys** — off by default. Turning
    it on needs Accessibility permission; see the table below.
@@ -94,152 +95,129 @@ for control of the whole machine just to dim a screen.
 1. **Left click** — opens the control panel (next section). Opening it re-detects
    the displays.
 2. **Scroll** — adjusts the brightness of **the display under the pointer**, 2%
-   per step, with no interface at all. A HUD appears on the display that moved.
-3. **Right click** — a short menu that applies a saved preset, ending in
-   "Quit PWE Lumen Bar". With no presets saved yet it says so.
+   per step, without opening anything. A small bar with the value appears at the top
+   right of the display that moved, and fades by itself.
+3. **Right click** — a short menu that applies a saved preset, with "Settings…"
+   and "Quit PWE Lumen Bar" below. With no presets saved yet it says so.
 
 ---
 
 ## 3. The panel, item by item
 
 <p align="center">
-  <img src="images/guide-menu-en.svg" width="960" alt="Annotated control panel">
+  <img src="images/guide-panel-en.png" width="824" alt="The panel in two situations">
 </p>
 
-The panel has a fixed width and scrolls when there are many displays. On the
-left is an external display whose DDC works; on the right is the same card on a
-display that cannot do as much.
+On the right is a MacBook with a Studio Display. On the left is the panel at its
+busiest: a 4K monitor in the wrong mode, a built-in panel that has been put away, and
+a television over AirPlay. The panel is as tall as the screen allows and scrolls only
+when it has to.
 
-1. **Title bar** — how many displays were found. The ↻ re-detects the displays
-   **and what they can do**: press it after changing a cable, a dock, or after
-   enabling DDC/CI in the monitor's own menu.
-2. **"All" master brightness** — appears only when **two or more displays have
-   adjustable brightness**. Dragging it moves every display to the same value.
-3. **Card title and badges** — the current resolution and refresh rate sit under
-   the name. Badges appear as they apply:
-   - `Main` — the menu bar and Dock are on this display
-   - `Mirroring` — it is showing another display's picture
-   - `Off` — its power was cut over DDC
-   - `Locked` — outside changes to resolution or orientation are reverted
-   - `External` / `AirPlay` / `Virtual` — the connection, which decides which
-     controls this display can have at all. The built-in panel has no such badge
-4. **The card's ⋯ menu** — everything else for this display; see
-   [section 4](#4-the-two--menus).
-5. **Quick buttons** — "Capture" and "Turn off", plus "Match all" when
-   two or more displays are adjustable, plus "Make main" when it is not the main
-   display. Hovering shows the matching shortcut; when shortcuts are off, the
-   tooltip says so plainly instead of promising a combination that is not
-   registered.
-6. **Brightness** — the small label on the right is **the channel this slider
-   actually drives**:
-   - `System` — the system brightness interface, the same path as the keyboard
-     brightness keys
-   - `DDC` — the monitor's backlight, over DDC/CI
-   - `Software` — the display accepts no hardware adjustment, so a colour curve
-     dims the picture and **the backlight does not change** (the card says this
-     under the slider)
-7. **Contrast** — **appears only when DDC is available**. No contrast row means
-   no DDC on this display.
-8. **Warmth** — present on every display, because it is a gamma curve rather
-   than a hardware control. Right is warmer. Night Shift is system-wide; this is
-   per display, and the two stack.
-9. **Volume** — appears only when the display carries a controllable audio
-   output. **Clicking the icon on the left is the mute toggle.** The small label
-   names the device or channel being controlled. When system audio is *not*
-   going to this display's speakers, a line under the slider says where it is
-   going — the slider still works (you can pre-set a monitor's volume), but it
-   will not pretend you can hear it.
-10. **Resolution / refresh rate** — two menus. The resolution menu lists only the
-    sharp modes up front; the last item, "All modes (N)", groups them into
-    `HiDPI · sharp` and `1x · soft on a high-density panel`. **Every switch is
-    confirmed within 15 seconds or reverted automatically.**
-11. **Orientation** — standard / 90° / 180° / 270°, with the same 15-second
-    confirm-or-revert. **The built-in panel rotates too** (macOS simply hides
-    the option in System Settings). When a display refuses, this row turns into a
-    sentence explaining that.
-12. **Status line** — one line of feedback: what just happened, or why it did
-    not. The ✕ on the right dismisses it.
-13. **Bottom row** — "Sleep all" puts every display to sleep immediately (move
-    the mouse to wake them); "Link" and "Match brightness" are covered in
-    [section 5](#5-everyday-tasks); the ⋯ on the right is the global menu.
+**Title bar** — how many displays were found. The ↻ re-detects the displays **and what
+they can do**: press it after changing a cable or a dock, or after enabling DDC/CI in
+the monitor's own menu.
 
-The card on the right is **what a limited display looks like**. PWE Lumen Bar does not
-draw a slider that cannot move:
+**All** — appears when two or more displays have adjustable brightness.
 
-14. **Connection badge** — an `AirPlay` display has no physical link, so DDC is
-    not a possibility.
-15. **Brightness down to the `Software` channel** — the slider works, but the
-    line under it says the backlight will not change. **The contrast and volume
-    rows disappear entirely**, because this display genuinely has neither.
-16. **Orientation unavailable** — with the reason spelled out: "this display
-    refused the rotation request".
+- The slider moves every display to the same value.
+- **Match all** brings the others to the main display's brightness.
+- **Link**: with this on, dragging any display moves the others, keeping the ratios
+  they have now.
 
-> **Where did a switched-off display go?** A display that has been turned off
-> leaves the desktop, so its card goes with it. In the card's place the panel keeps a
-> row saying how it was switched off, with a green **Turn back on** next to it. Quitting
-> PWE Lumen Bar turns its displays back on first.
+**Card title** — a badge appears next to the name only when there is something to say:
+
+- `Main` — the menu bar and Dock are on this display
+- `Mirroring …` — it is showing another display's picture
+- `Off` — its power was cut over DDC
+- `Locked` — outside changes to resolution or orientation are reverted
+- `AirPlay` / `Virtual` — no physical link, so less of it can be controlled
+
+**Buttons** — **Turn off**, **Make main** (absent on the display that is) and
+**Capture**, which saves to the desktop. Hovering shows the matching shortcut.
+
+**Sliders and menus** — the name is on the left, the value on the right. Hover over a
+row to read which channel it uses.
+
+- **Brightness** — the built-in panel and Apple displays use the system's interface;
+  other monitors use DDC/CI, which moves the real backlight. When neither works it dims
+  in software, and a line underneath says that only the picture darkens.
+- **Contrast** — only when DDC is available. No contrast row means no DDC on this
+  display.
+- **Warmth** — on every display. Right is warmer. Night Shift is system-wide; this is
+  per display, and the two stack.
+- **Volume** — only when the display carries a controllable audio output. **The speaker
+  on the left is the mute button.** When system audio is going somewhere else, a line
+  underneath says where: the slider still works, but it will not pretend you can hear it.
+- **Resolution / refresh rate** — the menu lists the sharp modes first; "All modes (N)"
+  groups them into `HiDPI · sharp` and `1x · soft on a high-density panel`. **Every
+  switch is confirmed within 15 seconds or reverted.**
+- **Make sharp** — appears under the resolution when the current mode is 1x and the same
+  size exists in HiDPI. One click: everything stays the size it is and the text turns
+  crisp.
+- **Orientation** — standard / 90° / 180° / 270°, with the same 15 seconds. **The
+  built-in panel rotates too** (macOS hides the option in System Settings). A display
+  that cannot turn has no such row.
+
+**A switched-off display** — collapses into one row that says how it was switched off,
+with **Turn back on** beside it. That row is the way back, and it cannot get lost:
+
+- **quitting PWE Lumen Bar turns its displays back on first**, and the Quit item says so;
+- if the app is stopped abruptly the record is kept, and **the row is there at the next
+  start**;
+- when the last lit external display is unplugged, it lights the built-in panel by
+  itself;
+- a display cannot be lit while the screens are asleep: the record stays, so press the
+  button again after waking them.
+
+**Status line** — one line that appears when there is a result to report: what just
+happened, or why it did not.
+
+**Bottom row** — "Sleep all" puts every display to sleep at once; move the mouse to wake
+them. On the right are **Presets**, **Settings** and **More**, covered next.
 
 ---
 
 ## 4. The two ⋯ menus
 
-<p align="center">
-  <img src="images/guide-actions-menu-en.svg" width="960" alt="The two ⋯ menus">
-</p>
+What already has a button on the card is not repeated in the menu, and an item that is
+missing does not apply to that display.
 
 ### The ⋯ at the top of a card: this display only
 
-1. **Make main / Mirror to main** — move the menu bar and Dock here, or show
-   another display's picture (clicking again stops mirroring).
-2. **Colour profile / Position / Screenshot** — switch installed ICC profiles
-   (with "restore the factory profile"); place this display left/right/above/
-   below the main one; capture it to the desktop or the clipboard.
-3. **Cut monitor power (may need its physical button to return)** — not the same
-   as the card's Turn off button:
-   - Turn off: the monitor keeps its power, and it is **always reversible**.
-   - Cut monitor power: a DDC power
-     command. **Some monitors take their DDC channel down with them, and then
-     only the physical power button brings them back.** Hence the confirmation,
-     and hence it is not the default path.
-4. **Follow the built-in brightness** — an external display tracks the built-in
-   panel's ambient-light changes, keeping the ratio it had when you switched
-   this on.
-5. **Input source / DDC channel** — the input list comes from **what the monitor
-   reports it can do**, not a hardcoded table. Switching inputs is confirmed
-   too: afterwards the display is no longer showing this Mac, and only its own
-   buttons can bring it back.
-6. **Rename…** — when two identical monitors report the same name, this is the
-   only way to tell them apart. The name is stored against the display's
-   identity and survives replugging.
-7. **Lock resolution and orientation** — once ticked, any resolution or
-   orientation change from outside PWE Lumen Bar is reverted, and the card shows a
-   `Locked` badge.
-8. **Force HiDPI on… (needs a restart)** — see [section 7](#7-forcing-hidpi-on).
-   Once installed, this item becomes "Remove the HiDPI override…". The built-in
-   panel does not have this item.
-9. **Display details…** — its own window: physical size, native resolution, PPI,
-   white point, colour space, maximum bit depth, signal encoding, HDR/EDR, DSC,
-   EDID vendor and model.
-10. **Diagnostics** — not clickable, just four or five facts: which channel
-    brightness and volume each use, the connection type, whether DDC answers,
-    how many modes there are and how many of them are HiDPI. **Start here when
-    reporting a problem.**
+- **Match the others to this one** — brings every display to this one's brightness.
+- **Follow the built-in display's brightness** — an external display tracks the built-in
+  panel's ambient-light changes, keeping the ratio it has now.
+- **Mirror the main display** — clicking again stops mirroring.
+- **Position** — left of, right of, above or below the main display.
+- **Input source** — the list comes from **what the monitor reports it can do**, not from
+  a hardcoded table. It asks first: afterwards the display is no longer showing this Mac,
+  and only its own buttons can bring it back.
+- **Colour profile** — switch installed ICC profiles, or go back to the factory one.
+- **Capture to the clipboard** — "Capture" on the card saves to the desktop.
+- **Lock resolution and orientation** — any change from outside PWE Lumen Bar is reverted.
+- **Rename…** — when two identical monitors report the same name, this is the only way to
+  tell them apart. The name belongs to the display and survives replugging.
+- **Force HiDPI on… (needs a restart)** — see [section 7](#7-forcing-hidpi-on). Once
+  installed it becomes "Stop forcing HiDPI…". The built-in panel does not have it.
+- **DDC channel** — with several monitors attached, choose the channel by hand if the
+  automatic pairing got it wrong.
+- **Display details…** — its own window: the connection, the channel brightness and volume
+  each use, how many modes there are, physical size, PPI, white point, colour space, bit
+  depth, signal encoding, HDR/EDR, DSC and EDID, ready to copy.
+- **Cut monitor power (may need its physical button to return)** — not the same as Turn off:
+  - Turn off: the monitor keeps its power, and it is **always reversible**.
+  - Cut monitor power: a DDC power command. **Some monitors take their DDC channel down with
+    them, and then only the physical power button brings them back.** Hence its place at the
+    bottom, on its own, behind a confirmation.
 
-### The ⋯ at the bottom of the panel: global
+### The foot of the panel: the whole desk
 
-11. **Presets** — save / apply / delete a whole state. "Save the current state as
-    a preset…" records each display's brightness, warmth, volume, resolution,
-    orientation, position and colour profile.
-12. **Re-detect displays** — the same as the ↻ in the title bar.
-13. **Capture every display / Tile all displays** — one screenshot per display;
-    lay every display out in a row.
-14. **Language** — follow the system / 中文 / English, applied immediately.
-15. **Remember each display's settings / Put the built-in panel away** — the same
-    two switches as in the settings window.
-16. **Global shortcuts** — turn them on or off and see the current bindings;
-    rebinding happens in the settings window.
-17. **Launch at login.**
-18. **Usage tips… / Settings… / Quit PWE Lumen Bar.**
+- **Presets** — click a name to bring that arrangement back. "Save the displays as they are
+  now…" records each display's brightness, warmth, volume, resolution, orientation, position
+  and colour profile. "Delete" asks first.
+- **The gear** — opens Settings (`⌘,`).
+- **⋯** — capture every display, tile them horizontally, System Settings for displays, tips,
+  quit. When a new version is waiting to be installed, the first line says so.
 
 ---
 
@@ -284,29 +262,29 @@ had its backlight cut over DDC.
 
 ### 5.3 Match every display's brightness to one of them
 
-- To match **the main display**: click **Match brightness** at the bottom of the
-  panel.
-- To match **a different display**: click **Match all** on that display's
-  card.
+- To match **the main display**: click **Match all** at the top of the panel.
+- To match **a different display**: use **Match the others to this one** in that
+  display's ⋯ menu.
 
 The status line reports "matched N displays to X at Y%". If a display's
 brightness cannot be read, or there is nothing else to match, it says that too.
 
 ### 5.4 Link brightness (keeping the differences between displays)
 
-1. Click **Link** at the bottom of the panel. The current ratios between the
+1. Turn on **Link** at the top of the panel. The current ratios between the
    displays are recorded at that moment.
 2. From then on, dragging **any** display's brightness moves the others by those
    ratios.
 
-This is not the same as "Match brightness", and the difference is the point:
+This is not the same as "Match all", and the difference is the point:
 **linking preserves the differences, matching erases them.** A display that was
 deliberately dimmer stays dimmer.
 
 ### 5.5 Capture one display
 
-- The **Screenshot** button on the card, or `⌃⌥S` (acts on the display under the
-  pointer), or ⋯ › Screenshot › **Save to desktop / Copy to clipboard**.
+- The **Capture** button on the card, or `⌃⌥S` (acts on the display under the
+  pointer), saves to the desktop. For the clipboard, use ⋯ › **Capture to the
+  clipboard**.
 - Every display at once: bottom ⋯ › **Capture every display**.
 - The first capture asks for Screen Recording permission. Files are saved to the
   desktop at full pixel resolution, named like
@@ -323,9 +301,8 @@ deliberately dimmer stays dimmer.
    it turns back.
 
 **The built-in panel rotates too** — macOS just does not offer the option in
-System Settings. If the driver refuses, the row becomes "this display refused
-the rotation request", and `pwelumenctl rotate-probe` can test that channel on its
-own.
+System Settings. A display whose driver refuses has no such row;
+`pwelumenctl rotate-probe` can test that channel on its own.
 
 ### 5.7 Rename a display
 
@@ -339,13 +316,15 @@ than restoring the original name.)
 
 ### 5.8 Save and apply presets
 
-1. Bottom ⋯ › Presets › **Save the current state as a preset…**, and name it,
+1. **Presets** at the foot of the panel › **Save the displays as they are now…**, and name it,
    e.g. "Work".
-2. Apply it: bottom ⋯ › Presets › "Work", or **right-click the menu bar icon**.
+2. Apply it: **Presets** › "Work", or **right-click the menu bar icon**.
 3. Delete: Presets › Delete › "Work".
 
 A preset records each display's brightness, warmth, volume, resolution,
-orientation, position and colour profile. Displays that are offline when it is
+orientation, position and colour profile. If applying it changed a resolution or an
+orientation, it asks once whether to keep it, and puts everything back after 15 seconds
+without an answer. Displays that are offline when it is
 applied are skipped, and the status line says how many were actually reached.
 The command line reads the same data: `pwelumenctl preset list|save|apply|delete`.
 
@@ -353,69 +332,79 @@ The command line reads the same data: `pwelumenctl preset list|save|apply|delete
 
 ## 6. The Settings window
 
-Bottom ⋯ › **Settings…** (or "Open Settings" in the welcome window). The window
-has seven sections top to bottom and scrolls — the illustration shows the first
-four and the closing About section on the left, and the global shortcuts and System
-on the right, with what rebinding looks like.
+The **gear** at the foot of the panel, **Settings…** in the right-click menu, or `⌘,`. It has
+four panes, and none of them scrolls.
 
 <p align="center">
-  <img src="images/guide-settings-en.svg" width="960" alt="Settings window">
+  <img src="images/guide-settings-en.png" width="1024" alt="Settings: General, Displays, Keyboard">
 </p>
 
-1. **General** — language (follow the system / 中文 / English), launch at login, and
-   "Download and install new versions automatically". That one is off until you turn it
-   on; then it fetches the update list from pwestudio.site once a day, downloads a new
-   version by itself and installs it when you quit PWE Lumen Bar, and only if it carries
-   PWE's signature. The request carries the app's name and version, and the system
-   language setting every web request carries. "Check now" works at any time.
-2. **Display information** — one row per display; expanding it shows everything
-   (physical size, PPI, white point, colour space, bit depth, signal encoding,
-   HDR/EDR, DSC, EDID), ready to copy out. Reading this costs something, so
-   **only an expanded row is read**. "Why does text go blurry when a Mac drives a
-   monitor?" at the bottom expands into what the diagram in
-   [section 7](#7-forcing-hidpi-on) shows.
-3. **Displays** — "Remember each display's settings" restores brightness,
-   contrast, warmth, resolution and orientation after a reconnect and when the app
-   opens. An external display also gets its volume back after a reconnect. "Put the built-in panel
-   away when an external display connects" does what it says.
-4. **Keyboard brightness & volume keys** — taking over F1/F2 and friends, which
-   needs Accessibility. There are two rules here, and they differ:
-   - **The brightness keys follow the pointer**: they act on the display it is
-     on, and are handed back to macOS on the built-in panel, native HUD and all.
-   - **The volume keys follow the sound**, not the pointer: PWE Lumen Bar takes them
-     over only when the system output **is an external display's own speakers**
-     (the case where DisplayPort audio often exposes no volume control at all
-     and DDC does). Playing through Bluetooth, AirPlay, the built-in speakers or
-     an external DAC, the keys go back to macOS so they move whatever is
-     actually playing.
-5. **Global shortcuts** — the master switch, the current bindings, rebinding and
-   reset. Seven by default, **all acting on the display under the pointer**:
+### General
 
-   | Action | Default |
-   |---|---|
-   | Brighter | `⌃⌥↑` |
-   | Dimmer | `⌃⌥↓` |
-   | Volume up | `⌃⌥→` |
-   | Volume down | `⌃⌥←` |
-   | Mute toggle | `⌃⌥M` |
-   | Capture this display | `⌃⌥S` |
-   | Turn display off / on (press again to light the last one switched off) | `⌃⌥P` |
+- **Language** — follow the system / 中文 / English, applied at once.
+- **Launch at login** — if System Settings has it switched off, a line underneath says so, with a
+  button that goes there.
+- **Update automatically** — off until you turn it on. Then it fetches the update list from
+  pwestudio.site once a day, downloads a new version and installs it when you quit PWE Lumen Bar,
+  and only if it carries PWE's signature. The request carries the app's name and version, and the
+  system language setting every web request carries. It carries no display details and none of
+  your settings.
+- **Check for Updates…** — works at any time, with automatic updates on or off.
 
-6. **System** — what you are running on (macOS version + chip) and an
-   **interface self-check**: whether every private interface PWE Lumen Bar depends on is
-   present on this machine. All clear is one line; anything missing is listed
-   individually, with a note that the matching feature degrades rather than
-   crashes. `pwelumenctl compat` prints the same report.
-7. **When rebinding** — click the button next to an action and press your
-   combination: **at least one of `⌃ ⌥ ⌘` is required**, otherwise PWE Lumen Bar refuses
-   (a bare key would swallow ordinary typing system-wide); Esc cancels. If
-   another app already owns the combination, PWE Lumen Bar says so on the spot rather
-   than recording a shortcut that will never fire. "Reset shortcuts to defaults"
-   restores all seven.
-8. **About** — the version, who made it, and two links: "Source code" opens the
-   repository on GitHub; "Support PWE…" opens
-   [pwestudio.site/support](https://pwestudio.site/support). PWE Lumen Bar is free and
-   open source under the MIT licence; nothing here pops up or asks twice.
+### Displays
+
+- **Remember each display's settings** — restores brightness, contrast, warmth, resolution and
+  orientation after a reconnect and when the app opens. An external display also gets its volume
+  back after a reconnect.
+- **Put the built-in panel away when an external display connects** — without closing the lid.
+  Sidecar and virtual displays do not count as external.
+- **Sharp text** — "Why does text go blurry when a Mac drives a monitor?" unfolds into what
+  [section 7](#7-forcing-hidpi-on) explains. Monitors with HiDPI forced on are listed here, and can
+  be removed without being attached.
+
+### Keyboard
+
+**Use the brightness and volume keys on external displays** — needs Accessibility. There are two
+rules here, and they differ:
+
+- **The brightness keys follow the pointer**: they act on the display it is on, and are handed back
+  to macOS on the built-in panel, with the system's own indicator.
+- **The volume keys follow the sound**, not the pointer: PWE Lumen Bar takes them over only when the
+  system output **is an external display's own speakers** (the case where DisplayPort audio often
+  exposes no volume control at all and DDC does). Playing through Bluetooth, AirPlay, the built-in
+  speakers or an external DAC, the keys go back to macOS so they move whatever is actually playing.
+
+**Global shortcuts** — all acting on the display under the pointer:
+
+| Action | Default |
+|---|---|
+| Brighter | `⌃⌥↑` |
+| Dimmer | `⌃⌥↓` |
+| Volume up | `⌃⌥→` |
+| Volume down | `⌃⌥←` |
+| Toggle mute | `⌃⌥M` |
+| Capture this display | `⌃⌥S` |
+| Turn display off / on (press again to light the last one switched off) | `⌃⌥P` |
+
+To change one, click its combination and press the new keys. **At least one of `⌃ ⌥ ⌘` is
+required**, because a bare key would swallow ordinary typing everywhere; Esc cancels. If another app
+already owns the combination, it says so on the spot. Once something has been changed, "Restore
+Defaults" appears underneath.
+
+### About
+
+<p align="center">
+  <img src="images/guide-about-en.png" width="500" alt="Settings: About">
+</p>
+
+- **Guide / Source code / Support PWE…** — three links. PWE Lumen Bar is free and open source under the
+  MIT licence, and never pops up to ask for money.
+- **Interface self-check** — whether every system interface PWE Lumen Bar depends on is present on this
+  machine. Anything missing is listed, and the matching feature degrades rather than crashes.
+  `pwelumenctl compat` prints the same report.
+- **Diagnostics** — click "Copy" and paste it into the problem you are reporting: the self-check, each
+  display's details and the last 60 lines of the log. Display serial numbers and the name of your home
+  folder are taken out first. It goes to the clipboard and nowhere else.
 
 ---
 
@@ -456,8 +445,8 @@ To turn it on: card ⋯ › **Force HiDPI on… (needs a restart)**
    password**), the path written to, that it takes effect after a restart, and
    that it can be removed from the same menu.
 2. **After the restart**, the new HiDPI modes appear in the resolution menu. To
-   undo: "Remove the HiDPI override…" in the same ⋯ menu, which also needs a
-   restart.
+   undo: "Stop forcing HiDPI…" in the same ⋯ menu, or Settings › Displays. That also
+   needs a restart.
 
 To see what would be written without installing anything: `pwelumenctl hidpi 2 show`.
 
@@ -561,7 +550,8 @@ pwelumenctl log 50                        # the last 50 log lines
 
 ## 9. When something goes wrong
 
-Run these two first; they answer most questions on the spot:
+Start with the **interface self-check** in Settings › About. If you use Terminal, these two
+say more:
 
 ```bash
 pwelumenctl diag      # which channel each display uses
@@ -573,10 +563,9 @@ command line; `pwelumenctl log 50` reads it.
 
 ### The brightness slider moves but the screen does not
 
-Look at the channel label to the right of the slider. **`Software`** means the
-display accepts no hardware adjustment and PWE Lumen Bar is changing a colour curve —
-the picture really is darker, but **the backlight has not moved**. The card says
-this explicitly.
+Look for the line "Software dimming: the backlight is unchanged, only the picture
+darkens" under the slider. It means the display accepts no hardware adjustment and PWE Lumen Bar is changing a colour curve —
+the picture really is darker, but **the backlight has not moved**.
 
 ### A monitor ignores DDC: no contrast, no input source, brightness down to "Software"
 
@@ -653,12 +642,12 @@ it asks every inactive display ID to come back).
 
 ### Rotation failed
 
-The orientation row says "this display refused the rotation request".
+A card without an Orientation row belongs to a display whose driver refuses rotation.
 `pwelumenctl rotate-probe <disp>` tests that channel without turning the screen.
 
 ### Uninstalling
 
-1. If Settings lists "HiDPI forced on" under Display information, click its "Remove…" first. The line goes away when it is done.
+1. If Settings › Displays lists a monitor with HiDPI forced on, click its "Remove…" first. The line goes away when it is done.
 2. Quit PWE Lumen Bar from the menu bar. Its icon goes away, and displays it had switched off come back on.
 3. Drag PWE Lumen Bar from Applications to the Trash.
 4. To delete its settings too, run these three lines in Terminal. If one says the domain does not exist, there was nothing to delete.

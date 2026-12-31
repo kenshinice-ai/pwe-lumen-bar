@@ -1,7 +1,8 @@
 import AppKit
 import LumenBarCore
 
-/// What a bug report needs, as one piece of text on the clipboard. Nothing is sent.
+/// What a bug report needs, as one piece of text on the clipboard. Nothing is sent, and serial
+/// numbers are taken out, because the place it is pasted is public.
 enum Diagnostics {
     static let logLines = 60
 
@@ -21,7 +22,8 @@ enum Diagnostics {
         for check in Platform.compatibilityReport() {
             lines.append("\(check.ok ? "ok " : "NO ") \(check.name): \(check.detail)")
         }
-        for display in DisplayRegistry.shared.onlineDisplays() {
+        let displays = DisplayRegistry.shared.onlineDisplays()
+        for display in displays {
             lines.append("")
             lines.append(DetailsEngine.details(for: display).plainText())
         }
@@ -29,6 +31,6 @@ enum Diagnostics {
             lines += ["", "log, last \(logLines) lines"]
             lines += log.split(separator: "\n").suffix(logLines).map(String.init)
         }
-        return lines.joined(separator: "\n")
+        return PublicText.scrub(lines.joined(separator: "\n"), serials: displays.map(\.serial), home: NSHomeDirectory())
     }
 }

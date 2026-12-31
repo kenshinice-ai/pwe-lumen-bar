@@ -61,7 +61,7 @@ enum Brand {
 
     /// Whatever the bundle actually says, never a second copy of the number.
     static var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        Shots.stagedVersion ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 }
 

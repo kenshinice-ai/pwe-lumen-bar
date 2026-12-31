@@ -38,7 +38,7 @@ public final class Updater: NSObject, ObservableObject {
         #if LUMEN_SPARKLE
         return true
         #else
-        return false
+        return Shots.stagedVersion != nil
         #endif
     }
 

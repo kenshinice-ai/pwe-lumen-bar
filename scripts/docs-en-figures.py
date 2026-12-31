@@ -3,7 +3,8 @@
 
     ./scripts/docs-en-figures.py
 
-The figures are hand-drawn SVG mockups of the interface, and they were only ever
+These are the hand-drawn SVG diagrams; pictures of the interface itself are rendered from the
+app by docs-figures.py. The diagrams were only ever
 drawn in Chinese. A page that serves both languages cannot show a Chinese
 diagram to an English reader, so each one gets an `-en.svg` twin built from the
 same file with the strings swapped.
@@ -62,126 +63,6 @@ UI = {
 # `hidpi-explained.svg` is deliberately absent: it was drawn bilingual from the
 # start, with the English under each Chinese line, and both pages use it as-is.
 FIGURES = {
-    "guide-welcome.svg": {
-        "第一次运行：欢迎窗口": "First run: the welcome window",
-        "只出现一次，之后可从 ⋯ 菜单的「使用提示…」再打开":
-            "Shown once; the ⋯ menu's “Tips…” brings it back",
-        "欢迎使用 PWE Lumen Bar": "Welcome to PWE Lumen Bar",
-        "PWE Lumen Bar 已在菜单栏里": "PWE Lumen Bar is in your menu bar",
-        "每块屏单独控制亮度、音量、分辨率和方向。":
-            "Per-display brightness, volume, resolution and orientation.",
-        "三个不太看得出来的用法": "Three things that are not obvious",
-        "在菜单栏图标上滚轮": "Scroll on the menu bar icon",
-        "直接调节光标所在那块屏的亮度，不用打开面板。":
-            "Changes the brightness of whichever display the pointer is on.",
-        "右键图标": "Right-click the icon",
-        "直接切换已保存的场景。": "Jumps straight to a saved preset.",
-        "面板里的 ⋯ 菜单": "The ⋯ menu on each card",
-        "重命名、颜色配置、输入源、截图、锁定配置都在那里。":
-            "Renaming, colour profiles, input source, screenshots and locking live there.",
-        "两个需要授权的功能，默认关闭": "Two features are off until you ask for them",
-        "接管键盘亮度/音量键": "Take over the brightness and volume keys",
-        "让 F1/F2 作用于外接屏。需要「辅助功能」权限。":
-            "Makes F1/F2 work on an external display. Needs Accessibility permission.",
-        "按屏截图": "Per-display screenshots",
-        "第一次使用时会请求「屏幕录制」权限。":
-            "Asks for Screen Recording permission the first time you use it.",
-        "打开设置": "Open Settings",
-        "开始使用": "Get started",
-        "接管这些按键": "Take these keys over",
-        "亮度键作用于光标所在的那块屏；光标在内建屏上时交还":
-            "The brightness keys act on the display under the pointer; on the",
-        "macOS。需要「辅助功能」权限。":
-            "built-in one they go back to macOS. Needs Accessibility.",
-        "需要「辅助功能」权限才能接管亮度/音量键。已打开":
-            "Taking the brightness and volume keys over needs Accessibility.",
-        "系统设置，勾选 PWE Lumen Bar 后再试一次。":
-            "System Settings is open — tick PWE Lumen Bar, then try again.",
-    },
-    "guide-actions-menu.svg": {
-        "两个 ⋯ 菜单": "The two ⋯ menus",
-        "卡片上的 ⋯ 只管这一块屏；面板底部的 ⋯ 管全局":
-            "A card's ⋯ is that display only; the panel's ⋯ is global",
-        "卡片右上角的 ⋯": "The ⋯ at the top of a card",
-        "面板底部的 ⋯": "The ⋯ at the bottom of the panel",
-        "镜像到主屏": "Mirror to main display",
-        "颜色配置文件": "Colour profile",
-        "位置": "Position",
-        "给显示器断电（可能要按它的电源键才能恢复）":
-            "Cut monitor power (may need its physical button to return)",
-        "跟随内建屏亮度": "Follow the built-in display's brightness",
-        "输入源": "Input source",
-        "DDC 通道": "DDC channel",
-        "重命名…": "Rename…",
-        "锁定分辨率和方向": "Lock resolution and orientation",
-        "强制开启 HiDPI…（需重启）": "Force HiDPI on… (needs a restart)",
-        "显示器详情…": "Display details…",
-        "诊断": "Diagnostics",
-        "亮度：DDC": "Brightness: DDC",
-        "音量：音频设备": "Volume: audio device",
-        "连接：外接 (transport 8)": "Connection: external (transport 8)",
-        "DDC：已连接": "DDC: connected",
-        "模式：24 个，其中 HiDPI 9 个": "Modes: 24, of which 9 HiDPI",
-        "场景": "Presets",
-        "重新检测显示器": "Re-detect displays",
-        "截取所有屏幕": "Capture every display",
-        "水平排列所有屏幕": "Tile displays horizontally",
-        "语言": "Language",
-        "记住每块屏的设置": "Remember each display's settings",
-        "接外接屏时收起内建屏": "Put the built-in panel away when an external connects",
-        "全局快捷键": "Global shortcuts",
-        "开机时启动": "Launch at login",
-        "使用提示…": "Tips…",
-        "设置…": "Settings…",
-        "删除": "Delete",
-        "把当前状态存为场景…": "Save current state as a preset…",
-    },
-    "guide-settings.svg": {
-        "设置窗口": "The Settings window",
-        "⋯ 菜单 › 设置… ，或欢迎窗口里的「打开设置」":
-            "⋯ menu › Settings…, or “Open Settings” in the welcome window",
-        "PWE Lumen Bar 设置": "PWE Lumen Bar Settings",
-        "通用": "General",
-        "语言": "Language",
-        "跟随系统": "System",
-        "开机时启动": "Launch at login",
-        "显示器信息": "Display information",
-        "内建 Retina 显示器": "Built-in Retina Display",
-        "刷新": "Refresh",
-        "为什么 Mac 接上显示器字会发虚？": "Why does text go blurry when a Mac drives a monitor?",
-        "显示器": "Displays",
-        "记住每块屏的设置": "Remember each display's settings",
-        "重新插拔后自动恢复亮度、色温、分辨率和方向。":
-            "Brightness, warmth, resolution and orientation survive a reconnect.",
-        "接外接屏时收起内建屏": "Put the built-in panel away when an external connects",
-        "键盘亮度/音量键": "The keyboard's brightness and volume keys",
-        "接管这些按键": "Take these keys over",
-        "全局快捷键": "Global shortcuts",
-        "启用": "Enabled",
-        "快捷键作用于光标所在的那块屏。":
-            "Shortcuts act on whichever display the pointer is on.",
-        "调亮": "Brighter",
-        "调暗": "Dimmer",
-        "音量加": "Volume up",
-        "音量减": "Volume down",
-        "静音开关": "Toggle mute",
-        "截图这块屏": "Capture this display",
-        "熄屏 / 点亮": "Turn display off / on",
-        "恢复默认快捷键": "Reset shortcuts to defaults",
-        "系统": "System",
-        "运行环境": "Running on",
-        "接口自检": "Interface self-check",
-        "全部可用（16 项）": "All available (16 checks)",
-        "关于": "About",
-        "PWE Lumen Bar · 版本 1.2.0": "PWE Lumen Bar · Version 1.2.0",
-        "免费，开源（MIT 协议）。": "Free and open source, under the MIT licence.",
-        "源代码": "Source code",
-        "支持 PWE…": "Support PWE…",
-        "录制新组合键时": "While recording a new combination",
-        "按下组合键…": "Press keys…",
-        "这个组合被别的程序占用了，换一个。":
-            "Another app already owns that combination — pick a different one.",
-    },
     "guide-menubar.svg": {
         "菜单栏图标：三种操作": "The menu bar icon: three gestures",
         "PWE Lumen Bar 不进 Dock，只有菜单栏这一个入口":
@@ -190,17 +71,8 @@ FIGURES = {
         "左键": "Click",
         "滚轮": "Scroll",
         "右键": "Right-click",
-    },
-    "guide-menu.svg": {
-        "菜单面板：一块屏一张卡片": "The panel: one card per display",
-        "面板宽度固定，屏幕多了就在列表里滚动":
-            "Fixed width; more displays simply scroll",
-        "已把 2 块屏对齐到 27B1U3900 的 60%":
-            "Matched 2 displays to the 27B1U3900's 60%",
-        "同一张卡片，遇到能力不足的屏幕": "The same card, on a display that cannot do as much",
-        "软件调光：背光不变，只是画面变暗":
-            "Software dimming — the backlight is untouched",
-        "这块屏拒绝了旋转请求": "This display refuses rotation requests",
+        "2 块屏": "2 displays",
+        "设置…": "Settings…",
     },
     "guide-hidpi.svg": {
         "强制开启 HiDPI": "Forcing HiDPI on",
@@ -220,66 +92,6 @@ FIGURES = {
 }
 
 
-# English is wider than the Chinese it replaces, and these figures are drawn with
-# absolute coordinates — a pill sized for two characters cannot hold "External".
-# These are the geometry edits that go with the translation, applied after it.
-LAYOUT = {
-    "guide-menu.svg": [
-        # The two badges beside the display's name.
-        ('<rect x="312" y="193" width="32" height="16" rx="8" fill="#D6E7FF"/>',
-         '<rect x="312" y="193" width="52" height="16" rx="8" fill="#D6E7FF"/>'),
-        ('<text x="328" y="204" text-anchor="middle" class="badge">External</text>',
-         '<text x="338" y="204" text-anchor="middle" class="badge">External</text>'),
-        # "Living room TV" is far wider than 客厅电视, so its badge moves too.
-        ('<rect x="654" y="193" width="48" height="16" rx="8" fill="#D6E7FF"/>',
-         '<rect x="700" y="193" width="48" height="16" rx="8" fill="#D6E7FF"/>'),
-        ('<text x="678" y="204" text-anchor="middle" class="badge">AirPlay</text>',
-         '<text x="724" y="204" text-anchor="middle" class="badge">AirPlay</text>'),
-        ('<text x="809" y="253" class="ts">Make main</text>',
-         '<text x="809" y="253" class="ts" style="font-size:9.5px">Make main</text>'),
-        # Quick-action labels sit inside fixed-width buttons.
-        ('<text x="149" y="253" class="ts">Capture</text>',
-         '<text x="149" y="253" class="ts" style="font-size:9.5px">Capture</text>'),
-        ('<text x="211" y="253" class="ts">Turn off</text>',
-         '<text x="211" y="253" class="ts" style="font-size:9.5px">Turn off</text>'),
-        ('<text x="275" y="253" class="ts">Match all</text>',
-         '<text x="275" y="253" class="ts" style="font-size:9.5px">Match all</text>'),
-        ('<text x="596" y="253" class="ts">Capture</text>',
-         '<text x="596" y="253" class="ts" style="font-size:9.5px">Capture</text>'),
-        ('<text x="658" y="253" class="ts">Turn off</text>',
-         '<text x="658" y="253" class="ts" style="font-size:9.5px">Turn off</text>'),
-        ('<text x="722" y="253" class="ts">Match all</text>',
-         '<text x="722" y="253" class="ts" style="font-size:9.5px">Match all</text>'),
-        # "Resolution" and "Orientation" do not fit beside their controls, and the
-        # app itself wraps them onto two lines — so does the figure.
-        ('<text x="126" y="410" class="ts">Resolution</text>',
-         '<text x="126" y="406" class="ts" style="font-size:9.5px">Reso-</text>'
-         '<text x="126" y="416" class="ts" style="font-size:9.5px">lution</text>'),
-        ('<text x="126" y="443" class="ts">Orientation</text>',
-         '<text x="126" y="439" class="ts" style="font-size:9.5px">Orien-</text>'
-         '<text x="126" y="449" class="ts" style="font-size:9.5px">tation</text>'),
-        ('<text x="573" y="364" class="ts">Resolution</text>',
-         '<text x="573" y="360" class="ts" style="font-size:9.5px">Reso-</text>'
-         '<text x="573" y="370" class="ts" style="font-size:9.5px">lution</text>'),
-        ('<text x="573" y="395" class="ts">Orientation</text>',
-         '<text x="573" y="391" class="ts" style="font-size:9.5px">Orien-</text>'
-         '<text x="573" y="401" class="ts" style="font-size:9.5px">tation</text>'),
-    ],
-    "guide-settings.svg": [
-        # A button sized for six Chinese characters.
-        ('<rect x="606" y="354" width="120" height="20" rx="5" fill="#FFFFFF" stroke="#C7C7CC"/>',
-         '<rect x="590" y="354" width="152" height="20" rx="5" fill="#FFFFFF" stroke="#C7C7CC"/>'),
-        ('<text x="666" y="368" text-anchor="middle" class="ts" fill="#1D1D1F">Reset shortcuts to defaults</text>',
-         '<text x="666" y="368" text-anchor="middle" class="ts" style="font-size:10px" fill="#1D1D1F">Reset shortcuts to defaults</text>'),
-        ('<text x="944" y="481" text-anchor="end" class="ts">All available (16 checks)</text>',
-         '<text x="944" y="481" text-anchor="end" class="ts" style="font-size:10px">All available (16 checks)</text>'),
-        # Two links sized for Chinese labels sit closer than "Source code" is wide.
-        ('<text x="160" y="675" class="ts" fill="#0A84FF">Support PWE…</text>',
-         '<text x="184" y="675" class="ts" fill="#0A84FF">Support PWE…</text>'),
-    ],
-}
-
-
 def translate(name: str, mapping: dict) -> pathlib.Path:
     source = IMAGES / name
     text = source.read_text()
@@ -289,11 +101,6 @@ def translate(name: str, mapping: dict) -> pathlib.Path:
         english = {**UI, **mapping}[chinese]
         if chinese in text:
             text = text.replace(chinese, english)
-
-    for old, new in LAYOUT.get(name, []):
-        if old not in text:
-            sys.exit(f"{name}: layout patch no longer matches:\n  {old}")
-        text = text.replace(old, new)
 
     missing = re.findall(r">([^<>]*[一-鿿][^<>]*)<", text)
     if missing:

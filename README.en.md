@@ -31,7 +31,7 @@ A macOS menu bar display controller. Per-display brightness, contrast, warmth, v
 > all three are Apple Silicon paths. The Intel equivalents have been removed from the code and are not supported.
 
 <p align="center">
-  <img src="docs/images/guide-menu-en.svg" width="820" alt="The panel">
+  <img src="docs/images/panel-en.png" width="400" alt="The panel">
 </p>
 
 ## Getting started
@@ -247,8 +247,8 @@ PWE Lumen Bar is free, and stays free: no locked features, no nags, no day count
 If it earns a place on your desk, a few things help it go further:
 
 - Star it on GitHub, or tell a friend who has fought with an external monitor.
-- [Open an issue](https://github.com/kenshinice-ai/pwe-lumen-bar/issues) when something misbehaves, with the
-  output of `pwelumenctl compat` and `pwelumenctl log 50`. Monitors differ wildly; a report from yours is the
+- [Open an issue](https://github.com/kenshinice-ai/pwe-lumen-bar/issues) when something misbehaves, with
+  what "Copy" puts on the clipboard in Settings › About › Diagnostics. Monitors differ wildly; a report from yours is the
   best test there is.
 - If you would like to, support PWE at [pwestudio.site/support](https://pwestudio.site/support). Every free
   PWE tool shares that one page.

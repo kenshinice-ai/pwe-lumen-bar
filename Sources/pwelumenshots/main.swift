@@ -3,7 +3,8 @@ import Foundation
 import LumenBarCore
 import LumenBarUI
 
-// Renders the interface from staged displays, to look at it and for the documentation:
+// Renders the interface from staged displays, to look at it and for the documentation
+// (scripts/docs-figures.py puts the documentation's pictures together):
 //
 //     swift run pwelumenshots docs/images          welcome-light.png and welcome-dark.png
 //     swift run pwelumenshots --ui <folder>        every surface, both languages, light and dark
@@ -13,6 +14,7 @@ import LumenBarUI
 let arguments = Array(CommandLine.arguments.dropFirst())
 let everything = arguments.first == "--ui"
 let folder = everything ? arguments.dropFirst().first : arguments.first
+Shots.stagedVersion = ProcessInfo.processInfo.environment["PWELUMEN_SHOTS_VERSION"]
 let out = URL(fileURLWithPath: folder ?? "docs/images")
 
 MainActor.assumeIsolated {

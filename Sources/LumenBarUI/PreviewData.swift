@@ -8,8 +8,24 @@ import LumenBarCore
 /// and it cannot be seen on a laptop with nothing plugged in.
 public enum PreviewData {
 
-    public static func sampleCards() -> [DisplayCard] {
-        [builtInCard(), externalCard()]
+    public static func sampleCards() -> [DisplayCard] { [builtInCard(), studioCard()] }
+
+    /// An Apple display: no DDC, so no contrast row and no monitor power.
+    static func studioCard() -> DisplayCard {
+        let current = mode(2560, 1440, scale: 2, hz: 60, dpi: 109)
+        var card = externalCard()
+        card.info = DisplayInfo(id: 2, name: "Studio Display", isBuiltin: false, isMain: false,
+                                vendor: 1552, model: 44586, serial: 1, unitNumber: 1,
+                                bounds: CGRect(x: 1440, y: 0, width: 2560, height: 1440),
+                                rotation: .zero, backingScale: 2, currentMode: current, mirrorSource: 0,
+                                connection: .wired(transport: 8))
+        card.brightnessChannel = .displayServices
+        card.volumeChannel = .coreAudio
+        card.audioDeviceName = "Studio Display Speakers"
+        card.contrast = nil
+        card.hasDDC = false
+        card.refreshOptions = []
+        return card
     }
 
     /// The panel at its busiest: a monitor in a soft mode, a television over AirPlay with nothing

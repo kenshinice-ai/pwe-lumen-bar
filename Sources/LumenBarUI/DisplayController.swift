@@ -219,7 +219,13 @@ public final class DisplayController: ObservableObject {
         self.status = status
         self.notes = notes
         // A picture of the app, not of the settings of whoever draws it.
-        self.brightnessLinked = false
+        brightnessLinked = false
+        rememberEnabled = true
+        autoDisconnectBuiltIn = false
+        mediaKeysEnabled = false
+        shortcutsEnabled = true
+        loginItem = .off
+        presets = []
     }
 
     /// Wire the global shortcuts to act on whichever display the pointer is on.

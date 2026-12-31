@@ -10,16 +10,12 @@ import SwiftUI
 /// of thing that looks fine in code and wrong on screen, and neither shows up in
 /// a build log. Rendering the real view is the only way to see it.
 ///
-/// It is deliberately only this window. `ImageRenderer` cannot draw AppKit-backed
-/// controls — sliders, pickers and menus come out as placeholder tiles — so the
-/// panel and the settings window have to be captured from the running app.
-///
-/// Re-tested on macOS 26.6 (2026-09-12), because the main surface having no check at all is
-/// worth ten minutes to recheck: still placeholder tiles. The panel's header and empty state
-/// do render, but a shot that draws a third of the panel and leaves the display list blank is
-/// worse than no shot — it looks like the bug it is not.
+/// Everything made of AppKit controls goes through `render` below.
 @MainActor
 public enum Shots {
+    /// The version the pictures carry. Set by the tool; nil in the app. A copy built for pictures
+    /// has no bundle and no updater, and the pictures are of the app people download.
+    nonisolated(unsafe) public static var stagedVersion: String?
 
     public static func renderWelcome(to url: URL, dark: Bool = false, scale: CGFloat = 2) throws {
         let controller = DisplayController(previewCards: PreviewData.sampleCards())
@@ -50,8 +46,6 @@ extension Shots {
         case panel, panelBusy = "panel-busy"
         case settingsGeneral = "settings-general", settingsDisplays = "settings-displays"
         case settingsKeyboard = "settings-keyboard", settingsAbout = "settings-about"
-        /// The whole window, title bar included, after going from the first pane to the last two.
-        case settingsWindow = "settings-window"
         case welcome, confirm, osd, osdMessage = "osd-message"
     }
 
@@ -74,11 +68,10 @@ extension Shots {
             let busy = DisplayController(previewCards: PreviewData.busyCards(), off: PreviewData.offRecords(),
                                          status: L10n.t("已把 2 块屏对齐到 Philips 27B1U3900 的 55%", "Matched 2 displays to the Philips 27B1U3900's 55%"))
             view = AnyView(MenuRootView().environmentObject(busy))
-        case .settingsGeneral: view = AnyView(SettingsPane.general.view(controller))
-        case .settingsDisplays: view = AnyView(SettingsPane.displays.view(controller))
-        case .settingsKeyboard: view = AnyView(SettingsPane.keyboard.view(controller))
-        case .settingsAbout: view = AnyView(SettingsPane.about.view(controller))
-        case .settingsWindow: return try renderSettingsWindow(controller, to: url, dark: dark)
+        case .settingsGeneral: return try renderSettings(.general, controller, to: url, dark: dark)
+        case .settingsDisplays: return try renderSettings(.displays, controller, to: url, dark: dark)
+        case .settingsKeyboard: return try renderSettings(.keyboard, controller, to: url, dark: dark)
+        case .settingsAbout: return try renderSettings(.about, controller, to: url, dark: dark)
         case .welcome: view = AnyView(WelcomeView(controller: controller, onDismiss: {}))
         case .confirm: view = ConfirmRevertPanel.preview()
         case .osd: view = OSDWindow.preview(message: false)
@@ -104,17 +97,17 @@ extension Shots {
         try write(bitmap, to: url)
     }
 
-    private static func renderSettingsWindow(_ controller: DisplayController, to url: URL, dark: Bool) throws {
-        let settings = SettingsWindow.staged(controller, pane: .general)
+    /// The whole window, title bar included. It opens on another pane and is switched, because the
+    /// height that follows the pane is the part that can go wrong.
+    private static func renderSettings(_ pane: SettingsPane, _ controller: DisplayController, to url: URL, dark: Bool) throws {
+        let settings = SettingsWindow.staged(controller, pane: pane == .about ? .keyboard : .about)
         let window = settings.window
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
         window.orderBack(nil)
         defer { window.orderOut(nil) }
-        for pane in [SettingsPane.keyboard, .displays] {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-            settings.select(pane)
-        }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        settings.select(pane)
         RunLoop.main.run(until: Date().addingTimeInterval(0.6))
         guard let frame = window.contentView?.superview,
               let bitmap = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { throw CocoaError(.fileWriteUnknown) }

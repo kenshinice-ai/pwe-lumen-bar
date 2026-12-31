@@ -21,7 +21,7 @@
 一块屏一张卡片。亮度、对比度、色温、音量、分辨率、方向、输入源、开关、截图 —— 每块屏单独控制，包括 MacBook 自己的屏幕。
 
 <p align="center">
-  <img src="docs/images/guide-menu.svg" width="820" alt="PWE Lumen Bar 菜单">
+  <img src="docs/images/panel.png" width="400" alt="PWE Lumen Bar 菜单">
 </p>
 
 **下载**：[**pwestudio.site/lumen**](https://pwestudio.site/lumen) 上有签名公证过的安装包和[使用指南](https://pwestudio.site/lumen/guide)。需要 Apple Silicon 和 macOS 26 或更新。**免费、开源（MIT 协议）**：所有功能都在，没有试用期，也不需要密钥。
@@ -97,10 +97,10 @@ PWE Lumen Bar 做两件事：把系统藏起来的 HiDPI 模式**挖出来**，�
 ### 不用打开面板
 
 - **菜单栏图标滚轮** —— 调节光标所在屏的亮度
-- **接管系统亮度键** —— F1/F2 直接作用于**光标所在**的外接屏；光标在内建屏上时交还 macOS，保留原生 HUD
+- **接管系统亮度键** —— F1/F2 直接作用于**光标所在**的外接屏；光标在内建屏上时交还 macOS，保留系统自己的提示
 - **音量键跟的是声音，不是光标** —— 见下面「音量键为什么不看光标」
 - **全局快捷键** —— `⌃⌥↑↓` 亮度、`⌃⌥←→` 音量、`⌃⌥M` 静音、`⌃⌥S` 截图、`⌃⌥P` 熄屏，可改绑
-- **调节 OSD** —— 显示在**被调节的那块屏**上，补上 DDC 调节完全没有反馈的空白
+- **调节提示** —— 被调节的那块屏右上角出现一条小提示，补上 DDC 调节完全没有反馈的空白
 
 #### 音量键为什么不看光标
 
@@ -120,7 +120,7 @@ pwelumenctl audio      # 列出输出设备，标出当前输出，并直接告�
 
 ### 显示器信息
 
-设置里可以展开每块屏的完整信息：物理尺寸、原生分辨率、PPI、白点、色彩空间、最高位深、信号编码、HDR 状态、DSC、EDID 厂商与型号。
+每张卡片的 ⋯ ›「显示器详情…」里有完整信息：物理尺寸、原生分辨率、PPI、白点、色彩空间、最高位深、信号编码、HDR 状态、DSC、EDID 厂商与型号。
 
 HDR 分两件事说清楚：**链路能不能传 HDR 信号**，和 **macOS 有没有给出 EDR 余量**。只有后者决定 HDR 是否真的可用。
 
@@ -266,7 +266,7 @@ pwelumenctl compat
 All clear — every channel PWE Lumen Bar depends on is available on this machine.
 ```
 
-设置 › 系统里有同一份报告。CGS 模式表那一项尤其关键：那个结构体**第 184 字节存着自己的长度**，所以布局是自校验的 —— 读回来不是 212 就说明 Apple 动过结构，PWE Lumen Bar 直接退回公开 API（失去强制 HiDPI），而不是照着错位的偏移读垃圾。
+设置 › 关于里有同一份报告。CGS 模式表那一项尤其关键：那个结构体**第 184 字节存着自己的长度**，所以布局是自校验的 —— 读回来不是 212 就说明 Apple 动过结构，PWE Lumen Bar 直接退回公开 API（失去强制 HiDPI），而不是照着错位的偏移读垃圾。
 
 **26 与 27 用的是同一套私有接口和同一套 Apple Silicon 显示栈**，两个版本现在都在真机上跑过：27 在 M1 上，26.6.2 在 M4 Max 上，16 项自检全绿。
 
@@ -302,7 +302,7 @@ PWE Lumen Bar 免费，以后也免费：不锁功能，不弹窗，不计天数
 如果它在你桌上派上了用场，有几种方式帮它走得更远：
 
 - 在 GitHub 上点一颗 ⭐，或者告诉一个同样被外接屏折腾过的朋友；
-- 遇到问题就[开一个 issue](https://github.com/kenshinice-ai/pwe-lumen-bar/issues)，附上 `pwelumenctl compat` 和 `pwelumenctl log 50` 的输出 —— 显示器千差万别，你那台的报告就是最好的测试；
+- 遇到问题就[开一个 issue](https://github.com/kenshinice-ai/pwe-lumen-bar/issues)，贴上设置 › 关于里「诊断信息」拷贝出来的内容 —— 显示器千差万别，你那台的报告就是最好的测试；
 - 愿意的话，在 [pwestudio.site/support](https://pwestudio.site/support) 支持 PWE。所有免费的 PWE 工具共用这一个页面。
 
 谢谢每一位测试、报告问题和提出改进的人。

@@ -394,8 +394,8 @@ private struct AboutPane: View {
                     }
                 } label: {
                     Text(L10n.t("诊断信息", "Diagnostics"))
-                    Text(L10n.t("报告问题时贴上它：自检结果、每块屏的型号和最近的日志。只拷贝，不会发送。",
-                                "Paste it when you report a problem: the self-check, each display's model and the recent log. Copied only; nothing is sent."))
+                    Text(L10n.t("报告问题时贴上它：自检结果、每块屏的型号和最近的日志，不含序列号。只拷贝，不会发送。",
+                                "Paste it when you report a problem: the self-check, each display's model and the recent log, without serial numbers. Copied only; nothing is sent."))
                 }
             } header: {
                 Text(L10n.t("这台 Mac", "This Mac"))

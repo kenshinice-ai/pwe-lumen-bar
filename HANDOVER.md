@@ -1,7 +1,7 @@
 # PWE Lumen Bar — 交接文档 / Handover
 
-> 最后更新：2026-10-14 · 约 10,500 行 Swift · 已安装于 `/Applications/PWE Lumen Bar.app`
-> Last updated 14 Oct 2026 · ~10,500 lines of Swift · installed at `/Applications/PWE Lumen Bar.app`
+> 最后更新：2026-12-31 · 约 12,000 行 Swift · 已安装于 `/Applications/PWE Lumen Bar.app`
+> Last updated 31 Dec 2026 · ~12,000 lines of Swift · installed at `/Applications/PWE Lumen Bar.app`
 >
 > 仓库 / Repository：<https://github.com/kenshinice-ai/pwe-lumen-bar>（**公开** / public，2026-09-01 起）
 > 产品页 / Product page：<https://pwestudio.site/lumen> · 使用指南 `/lumen/guide`
@@ -12,8 +12,14 @@
 
 ## 等 Lee
 
-- **[动手] 1.2.3 的真机验收，和两个决定** — 都在 [docs/HANDOFF-fixes-2026-12-29.md](docs/HANDOFF-fixes-2026-12-29.md) · 不做则 1.2.3 和 1.3.0 不能发 · 自 2026-12-29
+- **[动手] 用一次 1.3.0 的面板和设置窗口** — 面板、四页设置、调亮度时右上角的提示，有不顺手的告诉我 · 不看则按现在的样子留着 · 自 2026-12-31
 - **[动手] 实测 DDC 断电后输入能不能把屏唤回** — 接上 Philips 27B1U3900，用卡片断电，再动鼠标、按键，看屏回不回来；结果决定「唤醒」一词是否只留「从显示器睡眠恢复」一义（`PowerEngine` 里「先让它亮起来」那句提示两种办法都写着）· 不测则那句提示和「唤醒」一词都定不下来 · 自 2026-10-07
+
+---
+
+## 阶段
+
+- **[阶段] 维护** — 下一步：看 1.3.0 的反馈 · 负责：PWE Lumen Bar 会话 · 卡在：没有 · 自 2026-12-31
 
 ---
 
@@ -218,9 +224,10 @@ Since 1.2.0 there is no Pro tier and no licence. Every feature is free; the sour
    但两端都不应答 VCP。真正没验证的是「两台**第三方**显示器同时收发 DDC」，需要两台非 Apple 屏。
 5. **`Colorimetry` / `PixelEncoding` 枚举含义未知**。IORegistry 以裸整数暴露，无公开文档。当前只报告能确定的（RGB=0、位深、动态范围），其余按原始值展示 —— **不要凭猜测给它们贴标签**。
 6. ~~定价、产品页~~ **已取消定价**：1.2.0 起免费开源，见 §六。
-7. **真机截图**：站点与文档用的是示意图（矢量，中英各一份，见 `scripts/docs-en-figures.py`）。
-   面板的真机截图需要人在键盘前点开 popover —— 脚本抓不到（`ImageRenderer` 画不出 AppKit 控件，
-   也画不出 ScrollView 里的内容；`screencapture` 需要屏幕录制授权）。
+7. **界面图**：从 1.3.0 起，文档和站点里的界面图由 `scripts/docs-figures.py` 画，用的是 App 自己的视图和真的控件。
+   改了界面就运行它，再运行 `scripts/docs-en-figures.py`（两张手绘示意图的英文版）和 `scripts/site-figures.py`（复制到工具站）。
+   开发时看一眼：`swift run pwelumenshots --ui <文件夹> [panel|settings-general|…]`，中英、深浅各一张。
+   原理：视图放进屏幕外的窗口，用 `cacheDisplay` 画自己，不需要录屏权限。`ImageRenderer` 画不出 AppKit 控件，不要换回去。
 8. **1.1.2 熄屏加固里没在真机上跑过的部分**（本机是合盖的 M4 Max + 两台 Studio Display）：
    - 「接外接屏时自动收起内建屏」和那两条一次性建议 —— 需要内建屏在线，合盖测不了；
    - 「剩下的屏背光是 DDC 关的」那条守卫 —— Studio Display 不响应 DDC，只有单元测试覆盖；
@@ -253,6 +260,17 @@ Since 1.2.0 there is no Pro tier and no licence. Every feature is free; the sour
     DMG sha256 `42cee6c5…5983`，2505268 字节；GitHub、线上两份逐字节相同。
     线上实测：一个 1.2.1 构建读线上清单，0.15 秒找到 1.2.2，下载后退出，约 2 秒装好；装好的那份公证有效，主程序与线上 DMG 相同。
     已装 1.2.1 及更早版本的人，要手动下载一次 1.2.2；从 1.2.2 起才自动更新。
+
+11. **1.3.0（2026-12-31）**：修复和界面一起发。修复来自分支 `claude/fixes-2026-12-29-x3jiv1`，逐项编号和当时的验收表在那条分支的
+    `docs/HANDOFF-fixes-2026-12-29.md`。Lee 2026-12-31 定：不做真机验收，直接发。
+    行为变了的：
+    - 只剩虚拟屏或 AirPlay 屏时，拒绝熄掉最后一块真的屏。想改回来：`PowerEngine.swift` 的 `case .onlyVirtual` 改成 `break`。
+    - 场景改了分辨率或方向时，问一次，15 秒不回答就还原。想改回来：`applyPreset` 里去掉那次提问，直接 `keepPreset()`。
+    - 没有真的屏亮着时，自动点亮熄着的屏。DDC 断过电又回来的显示器，由 `DarkMonitors` 判断它算亮还是算黑。
+    - 面板底部的 ⋯ 里不再有语言、记忆、收起、快捷键、登录项这五个开关，只在设置里有。
+    **没有在真机上验证的**：拔掉外接屏后自动点亮内建屏；显示器待机时怎么回答 D6；带竖屏的场景；从 SSH 里点亮屏；两台非 Apple 屏的 DDC 配对。
+    2026-12-16 外部审查提的三条已核实并修好：场景没有 15 秒还原、`set-mode --revert` 的试用被存成永久设置、两台同型号屏都写到第一块。
+
 ---
 
 ## 八、诊断 / Diagnostics
