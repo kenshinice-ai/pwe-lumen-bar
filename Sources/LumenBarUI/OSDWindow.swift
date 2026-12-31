@@ -41,14 +41,10 @@ final class OSDWindow {
 
         let panel = existingPanel()
         position(panel, on: displayID)
+        appear(panel)
         panel.orderFrontRegardless()
 
-        hideWorkItem?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            self?.panel?.orderOut(nil)
-        }
-        hideWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4, execute: work)
+        hide(after: 1.4)
     }
 
     /// For anything that has to reach a user who is not looking at the menu —
@@ -66,17 +62,43 @@ final class OSDWindow {
 
         let panel = existingPanel()
         position(panel, on: displayID)
+        appear(panel)
         panel.orderFrontRegardless()
 
+        hide(after: 3)
+    }
+
+    /// At once, whatever a fade had got to.
+    private func appear(_ panel: NSPanel) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            panel.animator().alphaValue = 1
+        }
+    }
+
+    /// Fades, so it leaves without a blink at the edge of what somebody is reading. A new level
+    /// arriving in the middle of the fade brings it back at once.
+    private func hide(after delay: TimeInterval) {
         hideWorkItem?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.panel?.orderOut(nil) }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let panel = self.panel else { return }
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.2
+                panel.animator().alphaValue = 0
+            }, completionHandler: {
+                MainActor.assumeIsolated {
+                    if self.hideWorkItem == nil { panel.orderOut(nil) }
+                }
+            })
+            self.hideWorkItem = nil
+        }
         hideWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     private func existingPanel() -> NSPanel {
         if let panel { return panel }
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200),
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 280, height: 60),
                             styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -91,61 +113,86 @@ final class OSDWindow {
         return panel
     }
 
-    /// Bottom-centre of the display being adjusted, matching where macOS puts its own.
+    /// Under the menu bar at the right of the display being adjusted, where macOS puts its own.
     private func position(_ panel: NSPanel, on displayID: CGDirectDisplayID) {
         let screen = NSScreen.screens.first {
             ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?
                 .uint32Value == displayID
         } ?? NSScreen.main
-
-        guard let frame = screen?.frame else { return }
-        // A sentence needs more width than a level.
-        let size = NSSize(width: model.messageOnly ? 320 : 200, height: 200)
-        panel.setFrame(NSRect(x: frame.midX - size.width / 2,
-                              y: frame.minY + frame.height * 0.09,
+        guard let area = screen?.visibleFrame, let content = panel.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        let size = content.fittingSize
+        panel.setFrame(NSRect(x: area.maxX - size.width - 12, y: area.maxY - size.height - 10,
                               width: size.width, height: size.height),
-                       display: false)
+                       display: true)
     }
 }
 
+extension OSDWindow {
+    /// For `Shots`.
+    static func preview(message: Bool) -> AnyView {
+        let model = Model()
+        model.symbol = message ? "exclamationmark.triangle.fill" : "sun.max.fill"
+        model.caption = message ? L10n.t("没有叫「书房」的场景", "There is no preset called “Study”") : "Philips 27B1U3900"
+        model.value = 0.55
+        model.messageOnly = message
+        model.source = message ? "PWE Lumen Bar" : nil
+        return AnyView(OSDView(model: model).padding(12))
+    }
+}
+
+/// A small bar, not a square in the middle of the picture: somebody turning the brightness down is
+/// looking at the screen, not at this.
 private struct OSDView: View {
     @ObservedObject var model: OSDWindow.Model
 
     var body: some View {
-        VStack(spacing: 14) {
-            if let source = model.source {
-                Text(source)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
+        HStack(spacing: 12) {
             Image(systemName: model.muted ? "speaker.slash.fill" : model.symbol)
-                .font(.system(size: model.messageOnly ? 40 : 62, weight: .regular))
-                .foregroundStyle(.primary)
-                .frame(height: model.messageOnly ? 46 : 70)
-
-            if !model.messageOnly {
-                // Sixteen blocks, the way the system HUD reads a level.
-                HStack(spacing: 2) {
-                    ForEach(0 ..< 16, id: \.self) { index in
-                        Rectangle()
-                            .fill(Double(index) / 16 < model.value ? AnyShapeStyle(.primary)
-                                                                   : AnyShapeStyle(.quaternary))
-                            .frame(width: 8, height: 8)
+                .font(.system(size: 17, weight: .medium))
+                .frame(width: 24)
+            if model.messageOnly {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let source = model.source {
+                        Text(source)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
                     }
+                    Text(model.caption)
+                        .font(.callout)
+                        .lineLimit(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        // Two lines, because a volume level may need to name both the display it
+                        // moved and the device you are actually hearing.
+                        Text(model.caption)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Text("\(Int((model.value * 100).rounded()))%")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.callout)
+                    GeometryReader { space in
+                        Capsule().fill(.quaternary)
+                            .overlay(alignment: .leading) {
+                                Capsule().fill(.primary)
+                                    .frame(width: max(5, space.size.width * (model.muted ? 0 : model.value)))
+                                    .opacity(model.muted || model.value <= 0 ? 0 : 1)
+                            }
+                    }
+                    .frame(height: 5)
                 }
             }
-
-            Text(model.caption)
-                .font(model.messageOnly ? .callout : .caption)
-                .foregroundStyle(model.messageOnly ? .primary : .secondary)
-                .multilineTextAlignment(.center)
-                // Two lines, because a volume HUD may need to name both the
-                // display it moved and the device you are actually hearing.
-                .lineLimit(model.messageOnly ? 4 : 2)
-                .frame(maxWidth: model.messageOnly ? 284 : 176)
         }
-        .padding(20)
-        .frame(width: model.messageOnly ? 320 : 200, height: 200)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
+        .frame(width: model.messageOnly ? 320 : 280, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))
     }
 }

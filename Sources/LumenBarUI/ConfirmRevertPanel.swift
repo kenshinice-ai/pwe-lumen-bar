@@ -143,6 +143,15 @@ final class ConfirmRevertPanel {
     }
 }
 
+extension ConfirmRevertPanel {
+    /// For `Shots`.
+    static func preview() -> AnyView {
+        AnyView(ConfirmRevertView(model: Model(title: L10n.t("保留这个分辨率？", "Keep this resolution?"),
+                                               message: "Philips 27B1U3900 · 2560 × 1440 HiDPI", remaining: 15),
+                                  keepIsDefault: true, keep: {}, revert: {}))
+    }
+}
+
 private struct ConfirmRevertView: View {
     @ObservedObject var model: ConfirmRevertPanel.Model
     let keepIsDefault: Bool

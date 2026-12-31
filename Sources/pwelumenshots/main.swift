@@ -1,21 +1,38 @@
 import AppKit
 import Foundation
+import LumenBarCore
 import LumenBarUI
 
-// Renders the welcome window for the documentation and for checking the brand:
+// Renders the interface from staged displays, to look at it and for the documentation:
 //
-//     swift run pwelumenshots docs/images
+//     swift run pwelumenshots docs/images          welcome-light.png and welcome-dark.png
+//     swift run pwelumenshots --ui <folder>        every surface, both languages, light and dark
 //
-// Writes welcome-light.png and welcome-dark.png. A development tool; it is not
-// part of the app.
+// A development tool; it is not part of the app. It never touches a real display or a setting.
 
-let out = URL(fileURLWithPath: CommandLine.arguments.count > 1
-              ? CommandLine.arguments[1] : "docs/images")
+let arguments = Array(CommandLine.arguments.dropFirst())
+let everything = arguments.first == "--ui"
+let folder = everything ? arguments.dropFirst().first : arguments.first
+let out = URL(fileURLWithPath: folder ?? "docs/images")
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared
     app.setActivationPolicy(.prohibited)
     do {
+        if everything {
+            let only = Set(arguments.dropFirst(2))
+            for surface in Shots.Surface.allCases where only.isEmpty || only.contains(surface.rawValue) {
+                for language in [Language.chinese, .english] {
+                    for dark in [false, true] {
+                        app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                        let name = "\(surface.rawValue)-\(language.rawValue)-\(dark ? "dark" : "light").png"
+                        try Shots.render(surface, to: out.appendingPathComponent(name), dark: dark, language: language)
+                    }
+                }
+            }
+            print("wrote every surface to \(out.path)")
+            exit(0)
+        }
         for (name, dark) in [("welcome-light.png", false), ("welcome-dark.png", true)] {
             app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             try Shots.renderWelcome(to: out.appendingPathComponent(name), dark: dark)

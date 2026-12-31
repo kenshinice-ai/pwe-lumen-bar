@@ -147,6 +147,9 @@ public final class StatusItemController: NSObject, NSPopoverDelegate {
             }
         }
         menu.addItem(.separator())
+        let settings = NSMenuItem(title: L10n.t("设置…", "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
         let quit = NSMenuItem(title: controller.quitTitle,
                               action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
@@ -157,6 +160,8 @@ public final class StatusItemController: NSObject, NSPopoverDelegate {
         // is detached as soon as it has been shown.
         statusItem.menu = nil
     }
+
+    @objc private func openSettings() { controller.openSettings() }
 
     @objc private func applyPreset(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? UUID,

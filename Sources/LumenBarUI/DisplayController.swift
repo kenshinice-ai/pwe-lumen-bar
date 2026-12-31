@@ -212,8 +212,14 @@ public final class DisplayController: ObservableObject {
 
     /// Renders a fixed set of cards and talks to no hardware — used by the
     /// screenshot renderer to show layouts the attached hardware cannot produce.
-    public init(previewCards: [DisplayCard]) {
+    public init(previewCards: [DisplayCard], off: [OffRecord] = [], status: String? = nil,
+                notes: [String: String] = [:]) {
         self.cards = previewCards
+        self.offRecords = off
+        self.status = status
+        self.notes = notes
+        // A picture of the app, not of the settings of whoever draws it.
+        self.brightnessLinked = false
     }
 
     /// Wire the global shortcuts to act on whichever display the pointer is on.
@@ -837,7 +843,12 @@ public final class DisplayController: ObservableObject {
             update(other.id) { $0.brightness = target }
             let info = other.info
             HardwareQueue.shared.coalesce(key: "brightness-\(other.id)", value: target) { latest in
-                if BrightnessEngine.shared.setBrightness(latest, for: info) { Self.remember(latest, for: [info]) }
+                // Not `remember`: linking keeps every ratio as it is, and this runs before the
+                // built-in panel itself has moved. A ratio taken now came out too small, and a
+                // display that also follows the panel was then dimmed a second time.
+                if BrightnessEngine.shared.setBrightness(latest, for: info) {
+                    DisplaySettingsStore.shared.update(info.persistentKey) { $0.brightness = latest }
+                }
             }
         }
     }
@@ -1216,11 +1227,8 @@ public final class DisplayController: ObservableObject {
     /// Opening the settings window from one place, so the menu and the URL
     /// scheme cannot drift apart.
     func openSettings() {
-        LumenBarWindow.show(id: "settings",
-                         title: L10n.t("PWE Lumen Bar 设置", "PWE Lumen Bar Settings"),
-                         size: NSSize(width: 460, height: 620)) {
-            SettingsView(controller: self)
-        }
+        dismissPopover?()
+        SettingsWindow.show(self)
     }
 
     /// The details window. Opened at once and filled in when the display has answered: reading
@@ -1650,6 +1658,7 @@ public final class DisplayController: ObservableObject {
         // aside while it happens and hold the new state afterwards.
         let keys = Set(preset.displays.map(\.persistentKey))
         awaitingConfirmation.formUnion(keys)
+        presetKeys = keys
         let before = DisplayRegistry.shared.onlineDisplays()
         presetRun += 1
         let run = presetRun
@@ -1677,6 +1686,9 @@ public final class DisplayController: ObservableObject {
 
     /// The displays as they were before a preset that nobody has confirmed yet.
     private var beforePreset: [DisplayInfo]?
+    /// Every display the preset names, attached or not: their locks stand aside while it is being
+    /// asked about, and all of them have to come back.
+    private var presetKeys: Set<String> = []
     private var presetRun = 0
 
     private func keepPreset() {
@@ -1686,7 +1698,7 @@ public final class DisplayController: ObservableObject {
         for display in DisplayRegistry.shared.onlineDisplays() where settings.isProtected(display.persistentKey) {
             settings.setProtected(true, for: display)
         }
-        awaitingConfirmation.subtract(before.map(\.persistentKey))
+        awaitingConfirmation.subtract(presetKeys.union(before.map(\.persistentKey)))
     }
 
     /// Resolution, orientation and position go back. Brightness, colour and volume stay as the
@@ -1694,12 +1706,13 @@ public final class DisplayController: ObservableObject {
     private func revertPreset() {
         guard let before = beforePreset else { return }
         beforePreset = nil
+        let keys = presetKeys
         HardwareQueue.shared.run {
             let gone = Self.restoreLooks(before)
             DispatchQueue.main.async {
                 // Unplugged with the question open: put back when it returns, like any other change.
                 for display in gone { self.owedReverts[display.persistentKey] = (display, ScreenLook(display)) }
-                self.awaitingConfirmation.subtract(before.map(\.persistentKey))
+                self.awaitingConfirmation.subtract(keys.union(before.map(\.persistentKey)))
                 self.refresh()
             }
         }

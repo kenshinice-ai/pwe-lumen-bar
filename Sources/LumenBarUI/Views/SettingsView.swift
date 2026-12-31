@@ -3,283 +3,253 @@ import Carbon.HIToolbox
 import LumenBarCore
 import SwiftUI
 
-/// One place for the settings that do not belong in a transient popover.
-struct SettingsView: View {
+// The settings window: four panes, each short enough to be read without scrolling.
+//
+// It used to be one page of seven sections, with every explanation a row of its own and five
+// switches that were also in the panel's ⋯ menu. The rule now: the panel is for doing things to
+// displays, this window is for how the app behaves, and nothing is in both. An explanation is one
+// line under its switch; the guide has the long version.
+
+enum SettingsPane: String, CaseIterable {
+    case general, displays, keyboard, about
+
+    var title: String {
+        switch self {
+        case .general: return L10n.t("通用", "General")
+        case .displays: return L10n.t("显示器", "Displays")
+        case .keyboard: return L10n.t("键盘", "Keyboard")
+        case .about: return L10n.t("关于", "About")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: return "gearshape"
+        case .displays: return "display.2"
+        case .keyboard: return "keyboard"
+        case .about: return "info.circle"
+        }
+    }
+
+    @MainActor @ViewBuilder func view(_ controller: DisplayController) -> some View {
+        switch self {
+        case .general: GeneralPane(controller: controller)
+        case .displays: DisplaysPane(controller: controller)
+        case .keyboard: KeyboardPane(controller: controller)
+        case .about: AboutPane()
+        }
+    }
+}
+
+/// The frame every pane shares: one width, and exactly as tall as what is in it.
+private struct Pane<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        Form { content }
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+            .frame(width: 500)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Something that is switched on and not working, said where it was switched on, with the button
+/// that leads to the fix.
+private struct NeedsAttention: View {
+    let text: String
+    let button: String
+    let action: () -> Void
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Label(text, systemImage: "exclamationmark.triangle.fill")
+                .font(.callout)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button(button, action: action)
+        }
+    }
+}
+
+// MARK: - General
+
+private struct GeneralPane: View {
+    @ObservedObject var controller: DisplayController
+    @ObservedObject private var updater = Updater.shared
+
+    var body: some View {
+        Pane {
+            Section {
+                // Bound straight to the stored preference. A local @State copy could survive a
+                // window rebuild holding a stale value and then write it back, which is how the
+                // interface once silently went from Chinese back to the system language.
+                Picker(L10n.t("语言", "Language"), selection: Binding(
+                    get: { L10n.transientOverride ?? L10n.override },
+                    set: { controller.setLanguage($0) })) {
+                    ForEach(Language.allCases, id: \.self) { option in
+                        Text(option.displayName).tag(option)
+                    }
+                }
+                Toggle(L10n.t("开机时启动", "Launch at login"),
+                       isOn: Binding(get: { controller.loginItem != .off },
+                                     set: { controller.setLaunchesAtLogin($0) }))
+                if controller.loginItem == .needsApproval {
+                    NeedsAttention(text: L10n.t("系统设置里关着，还不会自动启动。", "It is off in System Settings, so it will not start by itself yet."),
+                                   button: L10n.t("打开「登录项」…", "Open Login Items…"),
+                                   action: LoginItem.openSystemSettings)
+                }
+            }
+
+            // Off until it is turned on. What leaves the machine is said here and not behind a
+            // link: this app reads EDIDs and panel serials to do its job.
+            Section {
+                Toggle(isOn: Binding(get: { updater.automaticallyChecks },
+                                     set: { updater.automaticallyChecks = $0 })) {
+                    Text(L10n.t("自动更新", "Update automatically"))
+                    Text(L10n.t("每天查一次。有新版本就下载，在你退出时安装；只装带 PWE 签名的版本。",
+                                "Checks once a day. A new version downloads by itself and installs when you quit, and only if it carries PWE's signature."))
+                }
+                .disabled(!Updater.isBuilt)
+
+                LabeledContent {
+                    if updater.pending != nil {
+                        Button(L10n.t("安装…", "Install…")) { updater.checkNow() }
+                            .buttonStyle(.borderedProminent)
+                    } else {
+                        Button(L10n.t("检查更新…", "Check for Updates…")) { updater.checkNow() }
+                            .disabled(!Updater.isBuilt)
+                    }
+                } label: {
+                    if let version = updater.pending {
+                        Text(L10n.t("新版本 \(version)", "Version \(version) is available"))
+                    } else {
+                        Text(L10n.t("版本 \(Brand.version)", "Version \(Brand.version)"))
+                    }
+                }
+            } footer: {
+                Text(Updater.isBuilt
+                     ? L10n.t("检查时只发送 App 的名字、版本号和系统语言，不发送显示器信息或设置。",
+                              "A check sends the app's name and version and the system language. No display details, no settings.")
+                     : L10n.t("这一份是从源代码构建的，不带更新功能。新版本在 pwestudio.site/lumen。",
+                              "This copy was built from source and has no updater. New versions are at pwestudio.site/lumen."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
+// MARK: - Displays
+
+private struct DisplaysPane: View {
     @ObservedObject var controller: DisplayController
 
-    @ObservedObject private var updater = Updater.shared
-    @State private var shortcutsEnabled = HotKeyCenter.isEnabledInDefaults
+    var body: some View {
+        Pane {
+            Section {
+                Toggle(isOn: Binding(get: { controller.rememberEnabled },
+                                     set: { controller.setRememberEnabled($0) })) {
+                    Text(L10n.t("记住每块屏的设置", "Remember each display's settings"))
+                    Text(L10n.t("重新接上或打开本应用时，恢复亮度、对比度、色温、分辨率和方向。外接屏重新接上时还恢复音量。",
+                                "Restores brightness, contrast, warmth, resolution and orientation after a reconnect and when the app opens. An external display also gets its volume back after a reconnect."))
+                }
+                Toggle(isOn: Binding(get: { controller.autoDisconnectBuiltIn },
+                                     set: { controller.setAutoDisconnectBuiltIn($0) })) {
+                    Text(L10n.t("接外接屏时收起内建屏", "Put the built-in panel away when an external display connects"))
+                    Text(L10n.t("不用合盖。拔掉外接屏，它就亮回来。本应用运行时才有效。",
+                                "The lid can stay open. The panel comes back when the external display leaves. Works while the app is running."))
+                }
+            }
+
+            Section(L10n.t("文字清晰度", "Sharp text")) {
+                HiDPIExplainer()
+                ForEach(controller.hidpiOverrides) { override in
+                    LabeledContent {
+                        Button(L10n.t("移除…", "Remove…")) { controller.removeHiDPIOverride(override) }
+                    } label: {
+                        Text(override.displayName)
+                        Text(L10n.t("已强制开启 HiDPI。显示器不接着也能移除，要管理员密码，重启后生效。卸载本应用前请先移除。",
+                                    "HiDPI is forced on. It can be removed without the monitor attached; needs an administrator password and a restart. Remove it before uninstalling this app."))
+                    }
+                }
+            }
+        }
+        .onAppear { controller.refreshHiDPIOverrides() }
+    }
+}
+
+// MARK: - Keyboard
+
+private struct KeyboardPane: View {
+    @ObservedObject var controller: DisplayController
     @State private var recording: HotKeyCenter.Action?
     @State private var bindingLabels: [UInt32: String] = [:]
     @State private var monitor: Any?
     @State private var conflictWarning: String?
 
     var body: some View {
-        Form {
-            Section(L10n.t("通用", "General")) {
-                // Bound straight to the stored preference. A local @State copy
-                // could survive a window rebuild holding a stale value and then
-                // write it back — which is how the interface silently reverted
-                // from Chinese to the system language.
-                Picker(L10n.t("语言", "Language"), selection: Binding(
-                    get: { L10n.override },
-                    set: { controller.setLanguage($0) })) {
-                    ForEach(Language.allCases, id: \.self) { option in
-                        Text(option.displayName).tag(option)
-                    }
+        Pane {
+            Section {
+                Toggle(isOn: Binding(get: { controller.mediaKeysEnabled },
+                                     set: { controller.applyMediaKeySetting($0) })) {
+                    Text(L10n.t("用键盘的亮度键和音量键控制外接屏", "Use the brightness and volume keys on external displays"))
+                    Text(L10n.t("亮度键跟着光标走，音量键跟着正在发声的设备走。轮不到外接屏时，按键照旧归 macOS。需要「辅助功能」权限。",
+                                "Brightness follows the pointer; volume follows whatever is playing. When that is not an external display, the keys are left to macOS. Needs Accessibility permission."))
                 }
-
-                Toggle(L10n.t("开机时启动", "Launch at login"),
-                       isOn: Binding(get: { controller.loginItem != .off },
-                                     set: { controller.setLaunchesAtLogin($0) }))
-                if controller.loginItem == .needsApproval {
-                    Label(L10n.t("系统设置里关着，所以还不会自动启动。请在「登录项」里打开 PWE Lumen Bar。",
-                                 "It is off in System Settings, so it will not start by itself yet. Turn PWE Lumen Bar on under Login Items."),
-                          systemImage: "exclamationmark.triangle")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button(L10n.t("打开「登录项」设置", "Open Login Items settings")) { LoginItem.openSystemSettings() }
-                }
-                updatesRow
-            }
-
-            Section(L10n.t("显示器信息", "Display information")) {
-                if controller.cards.isEmpty {
-                    Text(L10n.t("没有检测到显示器", "No displays detected"))
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(controller.cards) { card in
-                    DisplayInfoRow(card: card)
-                }
-                Button(L10n.t("刷新", "Refresh")) { controller.redetect() }
-                HiDPIExplainer()
-                ForEach(controller.hidpiOverrides) { override in
-                    LabeledContent(L10n.t("已强制开启 HiDPI：\(override.displayName)", "HiDPI forced on: \(override.displayName)")) {
-                        Button(L10n.t("移除…", "Remove…")) { controller.removeHiDPIOverride(override) }
-                    }
-                }
-                if !controller.hidpiOverrides.isEmpty {
-                    Text(L10n.t("移除需要管理员密码，重启后生效。显示器不用接着。卸载 PWE Lumen Bar 之前先移除，删掉应用不会带走这个文件。",
-                                "Removing needs an administrator password and a restart. The monitor does not have to be attached. Do it before uninstalling PWE Lumen Bar: deleting the app leaves this file behind."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            Section(L10n.t("显示器", "Displays")) {
-                Toggle(L10n.t("记住每块屏的设置", "Remember each display's settings"),
-                       isOn: Binding(get: { controller.rememberEnabled },
-                                     set: { controller.setRememberEnabled($0) }))
-                Text(L10n.t("重新接上时，和打开本应用时，自动恢复亮度、对比度、色温、分辨率和方向。外接屏重新接上时，还恢复音量。",
-                            "Restores brightness, contrast, warmth, resolution and orientation after a reconnect and when the app opens. An external display also gets its volume back after a reconnect."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                Toggle(L10n.t("接外接屏时收起内建屏", "Put the built-in panel away when an external display connects"),
-                       isOn: Binding(get: { controller.autoDisconnectBuiltIn },
-                                     set: { controller.setAutoDisconnectBuiltIn($0) }))
-            }
-
-            Section(L10n.t("键盘亮度/音量键", "Keyboard brightness & volume keys")) {
-                Toggle(L10n.t("接管这些按键", "Take these keys over"),
-                       isOn: Binding(get: { controller.mediaKeysEnabled },
-                                     set: { controller.applyMediaKeySetting($0) }))
-
-                // Shown here, next to the switch that was thrown. Same shape as the shortcut
-                // conflict two sections down, and for the same reason.
                 if let note = controller.mediaKeysNote {
-                    Label(note, systemImage: "exclamationmark.triangle")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button(L10n.t("打开「辅助功能」设置", "Open Accessibility settings")) {
-                        controller.openAccessibilitySettings()
-                    }
+                    NeedsAttention(text: note, button: L10n.t("打开「辅助功能」…", "Open Accessibility…"),
+                                   action: controller.openAccessibilitySettings)
                 }
-                Text(L10n.t("亮度键作用于光标所在的那块屏；光标在内建屏上时交还 macOS。需要「辅助功能」权限。",
-                            "The brightness keys act on the display under the pointer; on the built-in panel they are left to macOS. Requires Accessibility permission."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(L10n.t("音量键跟的是声音，不是光标：只有当系统输出正是某台外接显示器的扬声器时才接管 —— 这种情况下 DisplayPort 音频常常根本没有音量控制，而 DDC 有。走蓝牙、AirPlay、内建扬声器或外置声卡时，按键原样交还 macOS，去调真正在发声的那台设备。",
-                            "The volume keys follow the sound, not the pointer: PWE Lumen Bar takes them over only when the system output is an external display's own speakers — the case where DisplayPort audio often exposes no volume control at all and DDC does. Playing through Bluetooth, AirPlay, the built-in speakers or an external DAC, the keys are handed back to macOS so they move whatever is actually playing."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
-            Section(L10n.t("全局快捷键", "Global shortcuts")) {
-                Toggle(L10n.t("启用", "Enabled"), isOn: $shortcutsEnabled)
-                    .onChange(of: shortcutsEnabled) { _, newValue in
-                        controller.applyShortcutSetting(newValue)
-                    }
-
-                Text(L10n.t("快捷键作用于光标所在的那块屏。",
-                            "Shortcuts act on whichever display the pointer is on."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
+            Section {
+                Toggle(isOn: Binding(get: { controller.shortcutsEnabled },
+                                     set: { controller.applyShortcutSetting($0) })) {
+                    Text(L10n.t("全局快捷键", "Global shortcuts"))
+                    Text(L10n.t("作用于光标所在的那块屏。点右边的按键可以改。",
+                                "Act on the display under the pointer. Click a combination to change it."))
+                }
                 ForEach(HotKeyCenter.Action.allCases, id: \.self) { action in
-                    HStack {
-                        Text(action.describe)
-                        Spacer()
-                        Button(recording == action
-                               ? L10n.t("按下组合键…", "Press keys…")
-                               : (bindingLabels[action.rawValue] ?? action.shortcutLabel)) {
-                            beginRecording(action)
+                    LabeledContent(action.describe) {
+                        Button {
+                            recording == action ? stopRecording() : beginRecording(action)
+                        } label: {
+                            Text(recording == action
+                                 ? L10n.t("按下组合键…", "Press keys…")
+                                 : (bindingLabels[action.rawValue] ?? action.shortcutLabel))
+                                .monospacedDigit()
+                                .frame(minWidth: 84)
                         }
-                        .frame(minWidth: 110)
-                        .disabled(!shortcutsEnabled)
+                        .accessibilityLabel(L10n.t("\(action.describe)，现在是 \(action.shortcutLabel)，点按修改",
+                                                   "\(action.describe), now \(action.shortcutLabel), press to change"))
                     }
+                    .disabled(!controller.shortcutsEnabled)
                 }
-
                 if let conflictWarning {
-                    Label(conflictWarning, systemImage: "exclamationmark.triangle")
-                        .font(.caption)
+                    Label(conflictWarning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
                         .foregroundStyle(.orange)
-                }
-
-                Button(L10n.t("恢复默认快捷键", "Reset shortcuts to defaults")) {
-                    for action in HotKeyCenter.Action.allCases {
-                        HotKeyCenter.shared.rebind(action, to: nil)
-                    }
-                    refreshLabels()
-                    conflictWarning = nil
-                }
-            }
-
-            systemSection
-            aboutSection
-        }
-        .formStyle(.grouped)
-        .frame(minWidth: 440, idealWidth: 460, minHeight: 520, idealHeight: 620)
-        .onAppear {
-            refreshLabels()
-            controller.refreshHiDPIOverrides()
-        }
-        .onDisappear { stopRecording() }
-    }
-
-    // MARK: - About
-
-    /// The updates control.
-    ///
-    /// Off until it is turned on, and the note says what leaves the machine rather than linking
-    /// to a policy: this app reads EDIDs and panel serials to do its job, so "one request, and
-    /// none of that is in it" is worth saying where it can be read in place.
-    @ViewBuilder private var updatesRow: some View {
-        Toggle(L10n.t("自动下载并安装新版本", "Download and install new versions automatically"),
-               isOn: Binding(get: { updater.automaticallyChecks },
-                             set: { updater.automaticallyChecks = $0 }))
-            .disabled(!Updater.isBuilt)
-
-        if let version = updater.pending {
-            LabeledContent(L10n.t("新版本", "New version")) {
-                HStack(spacing: 8) {
-                    Text(verbatim: version).monospacedDigit()
-                    Button(L10n.t("安装…", "Install…")) { updater.checkNow() }
-                }
-            }
-        }
-        Button(L10n.t("现在检查", "Check now")) { updater.checkNow() }
-            .disabled(!Updater.isBuilt)
-
-        if !Updater.isBuilt {
-            Text(L10n.t("这一份是从源代码单独构建的，不带更新功能。新版本在 pwestudio.site/lumen。",
-                        "This copy was built from source by itself and has no updater. New versions are at pwestudio.site/lumen."))
-                .font(.caption).foregroundStyle(.secondary)
-        }
-
-        Text(L10n.t("打开后，每天向 pwestudio.site 取一次更新清单；有新版本就自动下载，在你退出 PWE Lumen Bar 时安装。请求里带这个 App 的名字和版本号，以及每个网页请求都会带的系统语言设置；不发显示器型号、序列号、设置，也不发能认出这台机器的东西。新版本必须带 PWE 的签名才会被安装。",
-                    "When on, it fetches the update list from pwestudio.site once a day; a new version downloads by itself and installs when you quit PWE Lumen Bar. The request carries this app's name and version, and the system language setting every web request carries; no display models, no serial numbers, no settings, nothing that identifies the machine. A new version installs only if it carries PWE's signature."))
-            .font(.caption).foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// Who made it, which build this is, and how to reach us — the three things
-    /// someone filing a bug report has to be able to read off the app itself.
-    private var aboutSection: some View {
-        Section {
-            HStack(spacing: 12) {
-                WingMark(height: 26)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("PWE Lumen Bar").font(.callout.weight(.semibold))
-                    Text(L10n.t("版本 \(Brand.version)", "Version \(Brand.version)"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                // Split by script, for the reason given on `BrandSignature`: a Latin tracking
-                // value pressed onto 天域出品 spaces it into four separate words.
-                HStack(spacing: 3) {
-                    Text(verbatim: Brand.signatureLatin).tracking(1.2)
-                    Text(verbatim: "·")
-                    Text(verbatim: Brand.signatureHan)
-                }
-                .font(.caption.weight(.medium))
-                Text(Brand.copyright)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            // Free and open, so the two things worth a link are the source and the one page
-            // that says how to give something back. Nothing here asks twice or counts days.
-            Text(L10n.t("免费，开源（MIT 协议）。", "Free and open source, under the MIT licence."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 16) {
-                Link(L10n.t("源代码", "Source code"), destination: Brand.sourceCode)
-                Link(L10n.t("支持 PWE…", "Support PWE…"), destination: Brand.support)
-                Spacer()
-            }
-            .font(.caption)
-        }
-    }
-
-    // MARK: - System
-
-    /// PWE Lumen Bar stands on private interfaces that Apple can rename between
-    /// releases. Rather than claim a version range and hope, it checks the
-    /// interfaces themselves and says what it found — the same report
-    /// `pwelumenctl compat` prints.
-    private var systemSection: some View {
-        Section(L10n.t("系统", "System")) {
-            LabeledContent(L10n.t("运行环境", "Running on")) {
-                Text("macOS \(Platform.osVersionString) · \(Platform.chipName)")
-                    .foregroundStyle(.secondary)
-            }
-
-            let checks = Platform.compatibilityReport()
-            let failures = checks.filter { !$0.ok }
-            LabeledContent(L10n.t("接口自检", "Interface self-check")) {
-                Label(failures.isEmpty
-                      ? L10n.t("全部可用（\(checks.count) 项）", "All available (\(checks.count) checks)")
-                      : L10n.t("\(failures.count) 项不可用", "\(failures.count) unavailable"),
-                      systemImage: failures.isEmpty ? "checkmark.seal" : "exclamationmark.triangle")
-                    .foregroundStyle(failures.isEmpty ? Color.secondary : Color.orange)
-            }
-
-            if !failures.isEmpty {
-                ForEach(failures, id: \.name) { check in
-                    Text("· \(check.name) — \(check.detail)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(L10n.t("对应功能会自动降级，不会崩溃。命令行里 `pwelumenctl compat` 可以拿到同一份报告。",
-                            "The matching features degrade rather than crash. `pwelumenctl compat` prints the same report."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            if !Platform.isSupportedOS {
-                Text(L10n.t("PWE Lumen Bar 支持 macOS \(Platform.minimumMajor) 及以上。更早的系统没有验证过，上面的自检就是真实情况。",
-                            "PWE Lumen Bar supports macOS \(Platform.minimumMajor) and later. Older systems are unverified — the self-check above is the real answer."))
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+            } footer: {
+                // Only when there is something to put back.
+                if HotKeyCenter.Action.allCases.contains(where: { $0.binding != $0.defaultBinding }) {
+                    HStack {
+                        Spacer()
+                        Button(L10n.t("恢复默认快捷键", "Restore Defaults")) {
+                            for action in HotKeyCenter.Action.allCases { HotKeyCenter.shared.rebind(action, to: nil) }
+                            refreshLabels()
+                            conflictWarning = nil
+                        }
+                        .disabled(!controller.shortcutsEnabled)
+                    }
+                }
             }
         }
+        .onAppear(perform: refreshLabels)
+        .onDisappear { if recording != nil { stopRecording() } }
     }
 
     // MARK: - Recording
@@ -370,55 +340,87 @@ struct SettingsView: View {
     }
 }
 
+// MARK: - About
 
-/// One display's colour, dynamic range and signal facts, collapsed by default.
-///
-/// Reading these costs an IORegistry walk, so the detail is built only when a
-/// row is actually opened.
-private struct DisplayInfoRow: View {
-    let card: DisplayCard
-    @State private var expanded = false
-    @State private var details: DisplayDetails?
+private struct AboutPane: View {
+    @State private var checks: [Platform.Check] = []
+    @State private var copied = false
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            if let details {
-                Text(details.plainText())
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 4)
-                HStack {
-                    Button(L10n.t("拷贝", "Copy")) {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(details.plainText(), forType: .string)
+        Pane {
+            Section {
+                HStack(spacing: 14) {
+                    WingMark(height: 34)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "PWE Lumen Bar").font(.title3.weight(.semibold))
+                        Text(L10n.t("版本 \(Brand.version) · 免费，开源（MIT 协议）", "Version \(Brand.version) · Free and open source (MIT)"))
+                            .foregroundStyle(.secondary)
                     }
-                    .controlSize(.small)
                     Spacer()
                 }
-            } else {
-                ProgressView().controlSize(.small)
+                .padding(.vertical, 6)
+                HStack(spacing: 18) {
+                    Link(L10n.t("使用指南", "Guide"), destination: Brand.guide)
+                    Link(L10n.t("源代码", "Source code"), destination: Brand.sourceCode)
+                    Link(L10n.t("支持 PWE…", "Support PWE…"), destination: Brand.support)
+                    Spacer()
+                }
             }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: card.info.isBuiltin ? "laptopcomputer" : "display")
-                    .foregroundStyle(.tint)
-                Text(card.info.name)
-                Spacer()
-                Text(card.info.resolutionSummary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+
+            // PWE Lumen Bar stands on private interfaces that Apple can rename between releases.
+            // Rather than claim a version range and hope, it checks them and says what it found.
+            Section {
+                LabeledContent(L10n.t("运行环境", "Running on"), value: "macOS \(Platform.osVersionString) · \(Platform.chipName)")
+                LabeledContent(L10n.t("接口自检", "Interface self-check")) {
+                    if checks.isEmpty {
+                        ProgressView().controlSize(.small)
+                    } else if failures.isEmpty {
+                        Label(L10n.t("\(checks.count) 项全部可用", "All \(checks.count) available"), systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Label(L10n.t("\(failures.count) 项不可用", "\(failures.count) unavailable"), systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+                ForEach(failures, id: \.name) { check in
+                    Text(verbatim: "\(check.name): \(check.detail)")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                LabeledContent {
+                    Button(copied ? L10n.t("已拷贝", "Copied") : L10n.t("拷贝", "Copy")) {
+                        Diagnostics.copy { copied = true }
+                    }
+                } label: {
+                    Text(L10n.t("诊断信息", "Diagnostics"))
+                    Text(L10n.t("报告问题时贴上它：自检结果、每块屏的型号和最近的日志。只拷贝，不会发送。",
+                                "Paste it when you report a problem: the self-check, each display's model and the recent log. Copied only; nothing is sent."))
+                }
+            } header: {
+                Text(L10n.t("这台 Mac", "This Mac"))
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if !Platform.isSupportedOS {
+                        Text(L10n.t("PWE Lumen Bar 支持 macOS \(Platform.minimumMajor) 及以上。更早的系统没有验证过，以上面的自检为准。",
+                                    "PWE Lumen Bar supports macOS \(Platform.minimumMajor) and later. Earlier systems are unverified; go by the self-check above."))
+                    }
+                    HStack {
+                        BrandSignature()
+                        Spacer()
+                        Text(verbatim: Brand.copyright).font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.top, 8)
             }
         }
-        .onChange(of: expanded) { _, isOpen in
-            guard isOpen, details == nil else { return }
-            let info = card.info
-            DispatchQueue.global(qos: .userInitiated).async {
-                let built = DetailsEngine.details(for: info)
-                DispatchQueue.main.async { details = built }
-            }
+        .task {
+            // Reads the mode table and looks up every symbol: not while the pane is being drawn.
+            checks = await Task.detached { Platform.compatibilityReport() }.value
         }
     }
+
+    private var failures: [Platform.Check] { checks.filter { !$0.ok } }
 }
 
 
@@ -427,7 +429,7 @@ private struct DisplayInfoRow: View {
 /// Most people meet this problem as "my expensive monitor looks worse than my
 /// laptop" without ever learning why, so this says what macOS does and what the
 /// override in each card's ⋯ menu changes, and stops there.
-private struct HiDPIExplainer: View {
+struct HiDPIExplainer: View {
     @State private var expanded = false
 
     var body: some View {

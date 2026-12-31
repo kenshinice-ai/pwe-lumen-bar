@@ -48,11 +48,12 @@ struct WelcomeView: View {
                        "Changes the brightness of whichever display the pointer is on, without opening anything."))
             tip("contextualmenu.and.cursorarrow",
                 L10n.t("右键图标", "Right-click the icon"),
-                L10n.t("直接切换已保存的场景。", "Jumps straight to a saved preset."))
+                L10n.t("直接切换场景：整桌显示器的亮度、分辨率和位置，一次恢复。先在面板右下角存一个。",
+                       "Switches presets: brightness, resolution and position for every display at once. Save one at the foot of the panel first."))
             tip("slider.horizontal.3",
-                L10n.t("面板里的 ⋯ 菜单", "The ⋯ menu on each card"),
-                L10n.t("重命名、颜色配置、输入源、截图、锁定配置都在那里。",
-                       "Renaming, colour profiles, input source, screenshots and config locking all live there."))
+                L10n.t("每张卡片上的 ⋯", "The ⋯ on each card"),
+                L10n.t("输入源、颜色配置、重命名、锁定分辨率，都在那块屏自己的菜单里。",
+                       "Input source, colour profile, renaming and locking the resolution are in each display's own menu."))
 
             Divider().padding(.vertical, 14)
 
@@ -70,7 +71,7 @@ struct WelcomeView: View {
                 L10n.t("第一次使用时会请求「屏幕录制」权限。",
                        "Asks for Screen Recording permission the first time you use it."))
 
-            Spacer(minLength: 16)
+            Color.clear.frame(height: 10)
 
             HStack {
                 Button(L10n.t("打开设置", "Open Settings")) {
@@ -86,7 +87,8 @@ struct WelcomeView: View {
             BrandSignature()
         }
         .padding(24)
-        .frame(width: 460, height: 540)
+        .frame(width: 460)
+        .fixedSize(horizontal: false, vertical: true)
         // Amber here, and only here. `Brand` argues — correctly — that a slider ignoring the
         // accent colour somebody chose in System Settings looks broken rather than branded, so
         // every display control keeps the system tint. This window controls nothing: it is the
