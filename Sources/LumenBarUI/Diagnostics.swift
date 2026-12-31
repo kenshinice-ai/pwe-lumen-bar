@@ -10,9 +10,9 @@ enum Diagnostics {
     @MainActor static func copy(done: @escaping @MainActor () -> Void) {
         let version = Brand.version
         Task {
-            let text = await Task.detached { text(version: version) }.value
+            let report = await Task.detached { Diagnostics.text(version: version) }.value
             NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
+            NSPasteboard.general.setString(report, forType: .string)
             done()
         }
     }
