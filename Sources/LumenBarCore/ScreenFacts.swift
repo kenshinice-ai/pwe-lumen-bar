@@ -53,21 +53,3 @@ struct ScreenFacts: Sendable {
         }
     }
 }
-
-/// A set several threads use.
-public final class LockedSet: @unchecked Sendable {
-    private let lock = NSLock()
-    private var values: Set<String> = []
-
-    public init() {}
-
-    private func locked<T>(_ body: () -> T) -> T {
-        lock.lock(); defer { lock.unlock() }
-        return body()
-    }
-
-    public func contains(_ value: String) -> Bool { locked { values.contains(value) } }
-    public func insert(_ value: String) { locked { _ = values.insert(value) } }
-    public func remove(_ value: String) { locked { _ = values.remove(value) } }
-    public func removeAll() { locked { values.removeAll() } }
-}

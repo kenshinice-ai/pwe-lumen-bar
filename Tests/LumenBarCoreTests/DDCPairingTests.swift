@@ -54,4 +54,13 @@ struct DDCPairingTests {
         #expect(edid.productCode == 44602)
         #expect(edid.serial == 123_456_789)
     }
+
+    @Test func puttingTheBuiltInPanelAwayStrandsNoChannel() {
+        func off(_ key: String) -> OffRecord {
+            OffRecord(key: key, displayID: 1, name: key, reason: .automatic, slot: 0, keyWasShared: false)
+        }
+        #expect(!DDCPairing.aChannelMayBeStranded([]))
+        #expect(!DDCPairing.aChannelMayBeStranded([off("builtin")]))
+        #expect(DDCPairing.aChannelMayBeStranded([off("builtin"), off("4268-1-2")]))
+    }
 }

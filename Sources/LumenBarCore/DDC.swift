@@ -354,7 +354,7 @@ public final class DDCRegistry {
             .filter { !$0.isBuiltin && $0.connection.canCarryDDC }
             .map { (id: $0.id, identity: DDCPairing.Identity(vendor: $0.vendor, model: $0.model, serial: $0.serial)) }
         let result = DDCPairing.pair(displays: displays, ports: answers,
-                                     someAreOff: !OffDisplayStore.shared.records.isEmpty)
+                                     someAreOff: DDCPairing.aChannelMayBeStranded(OffDisplayStore.shared.records))
         pairs = result
         return result
     }

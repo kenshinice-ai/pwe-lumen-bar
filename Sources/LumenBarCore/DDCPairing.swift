@@ -29,6 +29,12 @@ public enum DDCPairing {
         public let basis: Basis
     }
 
+    /// Whether a switched-off display may still own one of the channels. The built-in panel has
+    /// none, so putting it away must not cost a monitor behind a dock its hardware brightness.
+    public static func aChannelMayBeStranded(_ off: [OffRecord]) -> Bool {
+        off.contains { $0.key != "builtin" }
+    }
+
     /// `ports` holds what answered on each channel, nil where no EDID could be read.
     ///
     /// Docks and switches can hand out an EDID of their own, so when nothing matches, what is left

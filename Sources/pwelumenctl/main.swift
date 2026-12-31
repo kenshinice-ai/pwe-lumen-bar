@@ -232,7 +232,10 @@ case "set-mode":
     guard ModeEngine.apply(mode, to: display.id) else {
         print(L10n.t("切换失败", "Switch failed")); exit(1)
     }
-    DisplaySettingsStore.shared.update(display.persistentKey) { $0.setMode(mode) }
+    // A trial is not a choice: remembering it brought it back at the next reconnect.
+    if !arguments.contains("--revert") {
+        DisplaySettingsStore.shared.update(display.persistentKey) { $0.setMode(mode) }
+    }
     print(L10n.t("已切换到 \(mode.describe())", "Switched to \(mode.describe())"))
     // --revert N: apply, verify it landed, then put it back. The app uses the
     // same shape as a confirmation dialog so a bad mode cannot strand anyone.
