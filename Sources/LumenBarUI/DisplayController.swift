@@ -283,6 +283,7 @@ public final class DisplayController: ObservableObject {
 
     public func refresh() {
         let displays = DisplayRegistry.shared.onlineDisplays()
+        let backAfterCut = PowerEngine.noteOnline(Set(displays.map(\.persistentKey)))
         offRecords = OffDisplayStore.shared.reconcile(active: displays)
         // Show the skeleton at once — DDC reads can take a moment and the menu
         // should never feel like it is hanging.
@@ -302,6 +303,10 @@ public final class DisplayController: ObservableObject {
         isRefreshing = true
         let start = Date()
         Task.detached(priority: .userInitiated) {
+            // Before the cards and the auto-collapse rule, which both go by the answer.
+            for display in displays where backAfterCut.contains(display.persistentKey) {
+                PowerEngine.askWhetherDark(display)
+            }
             let loaded = displays.map { Self.load($0) }
             await MainActor.run {
                 self.isRefreshing = false
@@ -405,7 +410,7 @@ public final class DisplayController: ObservableObject {
             card.refreshOptions = rates.count > 1 ? rates : []
         }
         card.rotationSupported = RotationEngine.isSupported(for: info)
-        card.isAsleep = PowerEngine.darkenedByDDC.contains(info.persistentKey)
+        card.isAsleep = PowerEngine.isDarkenedByDDC(info.persistentKey)
         card.isProtected = DisplaySettingsStore.shared.isProtected(info.persistentKey)
         card.hasHiDPIOverride = !info.isBuiltin && HiDPIOverride.isInstalled(for: info)
         // "Has DDC" must mean the display answers, not that a service exists.
@@ -562,8 +567,13 @@ public final class DisplayController: ObservableObject {
         let records = displaysToRestore(among: DisplayRegistry.shared.onlineDisplays())
         guard !records.isEmpty else { return keepAPicture() }
         // A display cannot come back while the screens are asleep. The first try after that waits
-        // like one asked for by the wake notification, in case this timer beat it.
-        guard !PowerEngine.displaysAreAsleep else {
+        // like one asked for by the wake notification, in case this timer beat it. What the check
+        // saw goes in the log: on a real Mac the system may keep a placeholder display listed at
+        // that moment, and then this rule would need changing.
+        let sleep = PowerEngine.sleepCheck()
+        Log.info("restore check: asleep=\(sleep.isAsleep) raw=\(sleep.raw) main=\(sleep.mainID) "
+                 + "online=\(sleep.online) records=\(records.map(\.name))")
+        guard !sleep.isAsleep else {
             screensWereAsleep = true
             return keepAPicture()
         }
@@ -601,10 +611,11 @@ public final class DisplayController: ObservableObject {
     private func applyAutoDisconnect(among displays: [DisplayInfo]) {
         // "An external display" here means one that gives a picture. This rule has no 15-second
         // confirmation behind it, so a virtual or AirPlay display must not set it off.
-        let hasExternalPicture = displays.contains {
-            !$0.isBuiltin && PowerEngine.remaining($0).givesPicture
-        }
         let builtIn = displays.first(where: \.isBuiltin)
+        // A monitor mirroring the built-in panel does not count: the panel is what it shows.
+        let hasExternalPicture = displays.contains {
+            !$0.isBuiltin && PowerEngine.remaining($0).givesPicture(without: builtIn?.id)
+        }
         let collapse = autoCollapse.shouldCollapse(isOn: autoDisconnectBuiltIn,
                                                    builtInIsOnline: builtIn != nil,
                                                    hasExternalPicture: hasExternalPicture)
